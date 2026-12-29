@@ -1,0 +1,12 @@
+# 빌드 산출물 · 서명 키 · 테스트 캡처
+android/build/
+android/local.properties
+android/app/src/main/assets/www/*
+!android/app/src/main/assets/www/.gitkeep
+*.keystore
+*.apk
+*.idsig
+tests/__pycache__/
+tests/shots/
+.DS_Store
+tests/tmp_*.json

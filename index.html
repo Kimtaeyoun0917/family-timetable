@@ -1,0 +1,2542 @@
+<!DOCTYPE html>
+<html lang="ko" style="color-scheme: only light !important; background-image: linear-gradient(#f4f6fb, #f4f6fb) !important;">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="color-scheme" content="only light">
+  <meta name="supported-color-schemes" content="light">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="가족끼리 각자 쓰는 주간 시간표 & 학원비 앱. 기기에 자동 저장되고, JSON·공유 코드로 가족 폰끼리 옮길 수 있어요.">
+  <title>우리 가족 시간표</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Pretendard:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* 스마트폰 다크모드 강제 반전 원천 차단 (라이트 모드 고정) */
+    :root, html, body, * {
+      color-scheme: only light !important;
+      forced-color-adjust: none !important;
+      -webkit-print-color-adjust: exact !important;
+    }
+
+    :root {
+      --axis-width: 58px;
+      --col-gap: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, sans-serif; }
+
+    html, body {
+      background-color: #f4f6fb !important;
+      background-image: linear-gradient(180deg, #f4f6fb 0%, #f4f6fb 100%) !important;
+      color: #1e293b !important;
+      padding-bottom: 60px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 상단 헤더 */
+    header {
+      background-image: linear-gradient(#ffffff, #ffffff) !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      padding: 12px 14px;
+      position: sticky; top: 0; z-index: 60;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .header-inner { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand h1 {
+      font-family: 'Jua', sans-serif; font-size: 1.4rem; font-weight: 400; color: #0f172a !important;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw;
+    }
+
+    .sync-pill {
+      font-size: 0.72rem; font-weight: 800; padding: 3px 8px; border-radius: 99px;
+      background-image: linear-gradient(#e2e8f0, #e2e8f0) !important;
+      color: #475569 !important; white-space: nowrap;
+    }
+    .sync-pill.ok { background-image: linear-gradient(#dcfce7, #dcfce7) !important; color: #15803d !important; }
+    .sync-pill.loading { background-image: linear-gradient(#fef9c3, #fef9c3) !important; color: #854d0e !important; }
+    .sync-pill.err { background-image: linear-gradient(#fee2e2, #fee2e2) !important; color: #b91c1c !important; }
+
+    .ctrl-btns { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .btn {
+      border: 1px solid #cbd5e1 !important;
+      background-image: linear-gradient(#ffffff, #ffffff) !important;
+      color: #334155 !important;
+      padding: 7px 11px; border-radius: 9px; font-size: 0.8rem; font-weight: 800;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn.add-btn {
+      background-image: linear-gradient(#4f46e5, #4f46e5) !important;
+      color: #ffffff !important; border-color: #4f46e5 !important;
+    }
+    .btn.danger {
+      background-image: linear-gradient(#ef4444, #ef4444) !important;
+      color: #ffffff !important; border-color: #ef4444 !important;
+    }
+    .modal-footer .btn.danger { margin-right: auto; }
+
+    /* 상단 탭 (전체 / 구성원별 / 학원비) — 구성원 수에 따라 자동 줄바꿈 */
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tab {
+      flex: 1 1 0; min-width: 86px;
+      padding: 10px 4px; border-radius: 12px; border: 2px solid #e2e8f0 !important;
+      background-image: linear-gradient(#f8fafc, #f8fafc) !important;
+      color: #64748b !important; font-family: 'Jua', sans-serif;
+      font-size: 1.02rem; cursor: pointer; text-align: center; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .tab.active {
+      background-image: linear-gradient(var(--tab-color, #1e293b), var(--tab-color, #1e293b)) !important;
+      color: #ffffff !important; border-color: var(--tab-color, #1e293b) !important;
+    }
+
+    /* 메인 보드 컨테이너 */
+    main { max-width: 1120px; margin: 20px auto; padding: 0 12px; display: flex; flex-direction: column; gap: 28px; }
+
+    .timetable-card {
+      background-image: linear-gradient(#ffffff, #ffffff) !important;
+      border-radius: 24px; padding: 22px 18px 26px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06); border: 2px solid #e2e8f0 !important;
+      overflow: hidden;
+      border-color: var(--m-border, #e2e8f0) !important;
+    }
+
+    .board-title-wrap {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; gap: 8px; flex-wrap: nowrap;
+    }
+    .board-main-title {
+      font-family: 'Jua', sans-serif; font-size: 1.85rem;
+      display: flex; align-items: center; gap: 8px; white-space: nowrap; min-width: 0;
+      color: var(--m-text, #0f172a) !important;
+    }
+    .board-main-title > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+
+    .title-badge {
+      font-family: 'Pretendard', sans-serif; font-size: 0.8rem; font-weight: 800;
+      padding: 4px 10px; border-radius: 99px; white-space: nowrap;
+      background-image: linear-gradient(var(--m-chip, #e2e8f0), var(--m-chip, #e2e8f0)) !important;
+      color: var(--m-text, #334155) !important;
+    }
+
+    .quick-person-add {
+      font-size: 0.8rem; font-weight: 800; padding: 7px 12px; border-radius: 10px;
+      border: 1.5px solid currentColor;
+      background-image: linear-gradient(#ffffff, #ffffff) !important;
+      cursor: pointer; white-space: nowrap;
+      color: var(--m-text, #334155) !important; border-color: var(--m-main, #334155) !important;
+    }
+
+    /* 타임라인 그리드 */
+    .day-header-row {
+      display: grid;
+      grid-template-columns: var(--axis-width) repeat(5, minmax(0, 1fr));
+      gap: var(--col-gap);
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .corner-empty {
+      text-align: right; padding-right: 6px;
+      font-size: 0.78rem; font-weight: 800; color: #64748b !important; white-space: nowrap;
+    }
+
+    .day-pill {
+      padding: 10px 4px; border-radius: 14px; text-align: center;
+      font-family: 'Jua', sans-serif; font-size: 1.2rem; cursor: pointer;
+      white-space: nowrap; user-select: none;
+      background-image: linear-gradient(var(--m-soft, #f1f5f9), var(--m-soft, #f1f5f9)) !important;
+      color: var(--m-text, #334155) !important;
+      border: 2px solid var(--m-border, #e2e8f0) !important;
+    }
+    .day-pill.is-today {
+      background-image: linear-gradient(#fef08a, #fef08a) !important;
+      color: #854d0e !important; border-color: #facc15 !important;
+      box-shadow: 0 3px 10px rgba(250, 204, 21, 0.3);
+    }
+    .day-pill .add-hint {
+      display: block; font-family: 'Pretendard', sans-serif; font-size: 0.68rem;
+      font-weight: 800; opacity: 0.8; margin-top: 1px; color: inherit !important;
+    }
+
+    .timeline-body {
+      display: grid;
+      grid-template-columns: var(--axis-width) repeat(5, minmax(0, 1fr));
+      gap: var(--col-gap);
+      position: relative;
+    }
+
+    .time-axis { position: relative; height: 100%; }
+    .time-marker {
+      position: absolute; left: 0; right: 6px; text-align: right;
+      font-size: 0.84rem; font-weight: 800; color: #64748b !important;
+      transform: translateY(-50%); white-space: nowrap;
+    }
+
+    .day-track {
+      position: relative; height: 100%; border-radius: 16px;
+      border: 1.5px solid #e2e8f0 !important;
+      overflow: hidden; cursor: pointer;
+    }
+    .day-track.is-today { border-color: #facc15 !important; }
+
+    /* 과목 스티커 블록 */
+    .schedule-block {
+      position: absolute; left: 4px; right: 4px; border-radius: 12px; padding: 6px 4px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; cursor: pointer; z-index: 10;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+      border: 2px solid transparent; border-bottom-width: 4px;
+      overflow: hidden;
+      /* 길게 눌러 드래그할 때 텍스트 선택·기본 롱프레스 메뉴를 막는다. 스크롤은 그대로 허용 */
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+      transition: top 0.14s ease, height 0.14s ease;
+    }
+
+    /* ===== 길게 눌러 드래그 이동 ===== */
+    @keyframes block-wiggle {
+      0%   { transform: rotate(-1.2deg); }
+      25%  { transform: rotate(1.1deg) translateY(-1px); }
+      50%  { transform: rotate(-0.9deg); }
+      75%  { transform: rotate(1.3deg) translateY(1px); }
+      100% { transform: rotate(-1.2deg); }
+    }
+    /* 편집(드래그) 상태일 때 과목 블록들이 아주 살짝 흔들린다 */
+    body.block-edit-mode .schedule-block:not(.drag-ghost):not(.is-drag-origin) {
+      animation: block-wiggle 0.42s ease-in-out infinite;
+      animation-delay: var(--wdelay, 0ms);
+      transform-origin: 50% 55%;
+    }
+    .schedule-block.is-drag-origin {
+      opacity: 0.32; filter: saturate(0.7); box-shadow: none;
+    }
+    /* 손가락을 따라다니는 살짝 들린 복사 블록 */
+    .drag-ghost {
+      position: fixed !important; left: 0; right: auto; top: 0;
+      z-index: 900; pointer-events: none; margin: 0;
+      opacity: 0.95;
+      transform: scale(1.05) rotate(-1.6deg);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.28);
+      animation: none !important;
+      transition: none !important;
+      will-change: left, top;
+    }
+    /* 놓일 목표 시간 슬롯 표시 */
+    .drop-slot {
+      position: fixed; z-index: 800; pointer-events: none;
+      border-radius: 12px; border: 2px dashed #4f46e5;
+      background: rgba(79, 70, 229, 0.14);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.14);
+      transition: top 0.09s ease, left 0.09s ease, height 0.09s ease;
+    }
+    .drop-slot.invalid {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.12);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+    }
+    body.is-block-dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+    body.is-block-dragging .schedule-block { cursor: grabbing; }
+    /* 안내 토스트 */
+    .tt-toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(10px);
+      z-index: 1200; background: rgba(15, 23, 42, 0.92); color: #fff;
+      font-size: 0.86rem; font-weight: 800; padding: 11px 16px; border-radius: 12px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.22); opacity: 0; pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease; max-width: 88vw; text-align: center;
+    }
+    .tt-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .block-time {
+      font-size: 0.74rem; font-weight: 800; padding: 1px 5px;
+      border-radius: 99px;
+      background-image: linear-gradient(rgba(255,255,255,0.92), rgba(255,255,255,0.92)) !important;
+      color: #1e293b !important;
+      margin-bottom: 3px; white-space: nowrap; line-height: 1.2;
+    }
+    .block-subject {
+      font-family: 'Jua', sans-serif; font-size: 1.15rem; line-height: 1.15;
+      word-break: break-all; color: inherit !important; max-width: 100%;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .now-line {
+      position: absolute; left: 0; right: 0; height: 2px;
+      background-image: linear-gradient(#ef4444, #ef4444) !important;
+      z-index: 22; pointer-events: none;
+    }
+    .now-line::after {
+      content: '현재'; position: absolute; right: 3px; top: -15px;
+      background-image: linear-gradient(#ef4444, #ef4444) !important;
+      color: #ffffff !important; font-size: 0.6rem; font-weight: 900;
+      padding: 1px 4px; border-radius: 4px; line-height: 1.1;
+    }
+
+    /* 과목별 파스텔 테마 */
+    .c-school  { background-image: linear-gradient(#f1f5f9, #f1f5f9) !important; border-color: #cbd5e1 !important; border-bottom-color: #94a3b8 !important; color: #1e293b !important; }
+    .c-library { background-image: linear-gradient(#ffedd5, #ffedd5) !important; border-color: #fed7aa !important; border-bottom-color: #fb923c !important; color: #7c2d12 !important; }
+    .c-swim    { background-image: linear-gradient(#e0f2fe, #e0f2fe) !important; border-color: #bae6fd !important; border-bottom-color: #38bdf8 !important; color: #0c4a6e !important; }
+    .c-study   { background-image: linear-gradient(#fef9c3, #fef9c3) !important; border-color: #fde047 !important; border-bottom-color: #eab308 !important; color: #713f12 !important; }
+    .c-art     { background-image: linear-gradient(#ccfbf1, #ccfbf1) !important; border-color: #99f6e4 !important; border-bottom-color: #2dd4bf !important; color: #115e59 !important; }
+    .c-science { background-image: linear-gradient(#ede9fe, #ede9fe) !important; border-color: #ddd6fe !important; border-bottom-color: #a78bfa !important; color: #4c1d95 !important; }
+    .c-soccer  { background-image: linear-gradient(#dcfce7, #dcfce7) !important; border-color: #bbf7d0 !important; border-bottom-color: #4ade80 !important; color: #14532d !important; }
+    .c-coding  { background-image: linear-gradient(#fce7f3, #fce7f3) !important; border-color: #fbcfe8 !important; border-bottom-color: #f472b6 !important; color: #831843 !important; }
+    .c-default { background-image: linear-gradient(#f3f4f6, #f3f4f6) !important; border-color: #d1d5db !important; border-bottom-color: #9ca3af !important; color: #1f2937 !important; }
+
+    /* =========================================================
+       학원비 관리 탭 전용 스타일
+       ========================================================= */
+    .tuition-summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px;
+    }
+    .sum-card {
+      padding: 18px 16px; border-radius: 20px; border: 2px solid #e2e8f0 !important;
+      background-image: linear-gradient(#ffffff, #ffffff) !important;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.04); text-align: center;
+    }
+    .sum-card.member-sum {
+      border-color: var(--m-border, #e2e8f0) !important;
+      background-image: linear-gradient(var(--m-chip, #f8fafc), var(--m-chip, #f8fafc)) !important;
+    }
+    .sum-card.total-sum { border-color: #a7f3d0 !important; background-image: linear-gradient(#ecfdf5, #ecfdf5) !important; }
+
+    .sum-label { font-size: 0.88rem; font-weight: 800; color: #475569 !important; margin-bottom: 6px; }
+    .sum-amount { font-family: 'Jua', sans-serif; font-size: 1.75rem; color: #0f172a !important; }
+    .member-sum .sum-amount { color: var(--m-text, #0f172a) !important; }
+    .total-sum .sum-amount { color: #047857 !important; }
+
+    .tuition-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .tuition-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 14px 16px; border-radius: 16px; border: 1.5px solid #e2e8f0 !important;
+      background-image: linear-gradient(#f8fafc, #f8fafc) !important;
+      cursor: pointer; transition: 0.12s;
+    }
+    .tuition-item:hover { border-color: #94a3b8 !important; }
+    .t-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+    .t-subject { font-family: 'Jua', sans-serif; font-size: 1.3rem; color: #1e293b !important; }
+    .t-note {
+      font-size: 0.8rem; font-weight: 700; color: #64748b !important;
+      background-image: linear-gradient(#e2e8f0, #e2e8f0) !important;
+      padding: 3px 8px; border-radius: 8px;
+    }
+    .t-right { display: flex; align-items: center; gap: 12px; }
+    .t-fee { font-family: 'Jua', sans-serif; font-size: 1.35rem; color: #0f172a !important; white-space: nowrap; }
+    .t-edit-btn {
+      font-size: 0.78rem; font-weight: 800; padding: 6px 10px; border-radius: 8px;
+      border: 1px solid #cbd5e1 !important;
+      background-image: linear-gradient(#ffffff, #ffffff) !important;
+      color: #334155 !important; white-space: nowrap;
+    }
+    .tuition-empty {
+      text-align: center; padding: 22px 14px; color: #64748b; font-weight: 700; font-size: 0.88rem;
+      border: 1.5px dashed #cbd5e1; border-radius: 14px;
+    }
+
+    /* 체크박스 박스 스타일 */
+    .sync-rename-box {
+      background-image: linear-gradient(#eef2ff, #eef2ff) !important;
+      border: 1.5px solid #c7d2fe !important;
+      padding: 10px 12px; border-radius: 10px; margin-top: 4px;
+      display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
+    }
+    .sync-rename-box input { width: 18px; height: 18px; margin-top: 2px; cursor: pointer; }
+    .sync-rename-box span { font-size: 0.8rem; font-weight: 800; color: #3730a3 !important; line-height: 1.35; }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background-image: linear-gradient(#ffffff, #ffffff) !important;
+      width: 100%; max-width: 410px; border-radius: 20px;
+      padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); border: 1px solid #e2e8f0 !important;
+      max-height: 92vh; overflow-y: auto;
+    }
+    .modal h2 { font-family: 'Jua', sans-serif; font-size: 1.35rem; font-weight: 400; margin-bottom: 14px; color: #1e293b !important; }
+    .form-row { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
+    .form-row label { font-size: 0.82rem; font-weight: 800; color: #475569 !important; }
+    .form-row input[type="text"], .form-row input[type="number"], .form-row input[type="time"], .form-row input[type="url"], .form-row input[type="password"], .form-row select, .form-row textarea {
+      padding: 10px; border: 2px solid #cbd5e1 !important; border-radius: 10px;
+      font-size: 0.95rem; font-weight: 700;
+      background-image: linear-gradient(#ffffff, #ffffff) !important;
+      color: #0f172a !important;
+      width: 100%;
+    }
+    .form-row textarea { font-size: 0.78rem; font-weight: 600; resize: vertical; word-break: break-all; }
+    .form-row input[type="file"] { font-size: 0.82rem; font-weight: 700; }
+    .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .preset-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+    .preset-btn {
+      font-size: 0.76rem; font-weight: 800; padding: 5px 9px; border-radius: 99px;
+      background-image: linear-gradient(#f1f5f9, #f1f5f9) !important;
+      color: #334155 !important; border: 1px solid #cbd5e1 !important; cursor: pointer;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    /* 설정·관리 모달 */
+    .modal.settings-modal { max-width: 560px; max-height: 90vh; overflow-y: auto; padding: 18px 18px 22px; }
+    .settings-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .settings-head h2 { margin-bottom: 0; }
+    .settings-section { border-top: 1px solid #e2e8f0; padding-top: 14px; margin-top: 14px; }
+    .settings-section h3 { font-family: 'Jua', sans-serif; font-size: 1.12rem; font-weight: 400; color: #1e293b; margin-bottom: 8px; }
+    .settings-section .btn { margin-top: 2px; }
+    .hint { font-size: 0.78rem; color: #64748b; line-height: 1.5; font-weight: 600; margin-bottom: 8px; }
+    .hint code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-size: 0.75rem; }
+    .member-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .member-row select.m-color { width: 92px; padding: 8px 4px; font-size: 0.82rem; flex-shrink: 0; }
+    .member-row input.m-name { flex: 1; min-width: 0; padding: 8px 10px; }
+    .member-row .btn.m-del { padding: 7px 8px; font-size: 0.75rem; flex-shrink: 0; }
+    .data-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .data-actions .btn.danger { margin-right: 0; }
+    .data-message { font-size: 0.8rem; font-weight: 800; color: #047857; min-height: 1.2em; margin: 2px 0 8px; word-break: break-word; }
+    .data-message.err { color: #b91c1c; }
+
+    /* 빈 상태 (구성원이 없을 때) */
+    .empty-hero {
+      background-image: linear-gradient(#ffffff, #ffffff) !important;
+      border: 2px dashed #cbd5e1 !important; border-radius: 24px;
+      padding: 46px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .empty-hero .empty-emoji { font-size: 52px; line-height: 1; }
+    .empty-hero h2 { font-family: 'Jua', sans-serif; font-size: 1.6rem; font-weight: 400; color: #0f172a; }
+    .empty-hero p { font-size: 0.9rem; font-weight: 600; color: #64748b; max-width: 460px; line-height: 1.55; }
+    .empty-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+    .empty-actions .btn { font-size: 0.88rem; padding: 10px 14px; }
+
+    /* 모바일 반응형 */
+    @media (max-width: 768px) {
+      :root {
+        --axis-width: 34px;
+        --col-gap: 3px;
+      }
+      header { padding: 10px 8px; }
+      .brand h1 { font-size: 1.18rem; max-width: 40vw; }
+      .btn { padding: 6px 8px; font-size: 0.73rem; }
+      .tabs { gap: 5px; }
+      .tab { font-size: 0.84rem; padding: 8px 2px; border-radius: 10px; min-width: 68px; flex-basis: 68px; }
+
+      main { margin: 12px auto; padding: 0 4px; gap: 18px; }
+      .timetable-card { padding: 12px 6px 18px; border-radius: 16px; }
+
+      .board-title-wrap { margin-bottom: 8px; padding: 0 2px; }
+      .board-main-title { font-size: 1.35rem; gap: 6px; }
+      .title-badge { font-size: 0.7rem; padding: 3px 7px; }
+      .quick-person-add { font-size: 0.72rem; padding: 5px 8px; }
+
+      .day-header-row { margin-bottom: 6px; }
+      .corner-empty { font-size: 0.62rem; padding-right: 2px; }
+      .day-pill { padding: 6px 2px; border-radius: 8px; font-size: 0.88rem; border-width: 1px !important; }
+      .day-pill .add-hint { font-size: 0.52rem; }
+
+      .time-marker { font-size: 0.65rem; right: 2px; }
+      .day-track { border-radius: 8px; border-width: 1px !important; }
+
+      .schedule-block {
+        left: 1px; right: 1px; border-radius: 6px; padding: 4px 2px;
+        border-width: 1.5px !important; border-bottom-width: 3px !important;
+      }
+      .drop-slot { border-radius: 7px; border-width: 1.5px; }
+      .block-time {
+        font-size: 0.52rem; font-weight: 800; padding: 1px 3px;
+        margin-bottom: 2px; border-radius: 3px;
+      }
+      .block-subject {
+        font-size: 0.74rem; line-height: 1.12; word-break: break-all;
+      }
+
+      .tuition-summary-grid { grid-template-columns: 1fr; gap: 8px; }
+      .sum-card { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+      .sum-label { margin-bottom: 0; font-size: 0.9rem; }
+      .sum-amount { font-size: 1.4rem; }
+
+      .modal.settings-modal { padding: 14px 12px 20px; }
+      .member-row select.m-color { width: 78px; font-size: 0.76rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="top-bar">
+      <div class="brand">
+        <h1 id="familyTitle">우리 가족 시간표</h1>
+        <span id="syncBadge" class="sync-pill">이 기기에 저장</span>
+      </div>
+      <div class="ctrl-btns">
+        <button class="btn" id="settingsBtn" onclick="openSettings()">⚙️ 설정</button>
+        <button id="topAddBtn" class="btn add-btn" onclick="handleTopAdd()">+ 일정 추가</button>
+      </div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+</header>
+
+<main id="boardContainer"></main>
+
+<!-- 1. 시간표 추가 / 수정 / 삭제 모달 -->
+<div id="editModal" class="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">시간표 수정</h2>
+    <input type="hidden" id="editIdInput">
+    <input type="hidden" id="originalSubjectInput">
+    <div class="form-row">
+      <label for="nameInput">구성원</label>
+      <select id="nameInput"></select>
+    </div>
+    <div class="form-row">
+      <label for="dayInput">요일</label>
+      <select id="dayInput">
+        <option value="월요일">월요일</option>
+        <option value="화요일">화요일</option>
+        <option value="수요일">수요일</option>
+        <option value="목요일">목요일</option>
+        <option value="금요일">금요일</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>시간 설정 (시작 ~ 종료)</label>
+      <div class="time-row">
+        <input type="time" id="startInput" step="600" required aria-label="시작 시간">
+        <input type="time" id="endInput" step="600" required aria-label="종료 시간">
+      </div>
+    </div>
+    <div class="form-row">
+      <label for="subjectInput">과목 / 활동명</label>
+      <input type="text" id="subjectInput" maxlength="40" placeholder="과목명을 입력하세요" required>
+      <div class="preset-list">
+        <button type="button" class="preset-btn" onclick="pickSubject('학교수업')">학교수업</button>
+        <button type="button" class="preset-btn" onclick="pickSubject('독서')">독서</button>
+        <button type="button" class="preset-btn" onclick="pickSubject('수영')">수영</button>
+        <button type="button" class="preset-btn" onclick="pickSubject('수학')">수학</button>
+        <button type="button" class="preset-btn" onclick="pickSubject('미술')">미술</button>
+        <button type="button" class="preset-btn" onclick="pickSubject('과학탐구')">과학탐구</button>
+        <button type="button" class="preset-btn" onclick="pickSubject('축구')">축구</button>
+        <button type="button" class="preset-btn" onclick="pickSubject('코딩')">코딩</button>
+      </div>
+      <!-- 동일 과목명 일괄 변경 옵션 -->
+      <label id="renameAllWrap" class="sync-rename-box">
+        <input type="checkbox" id="renameAllCheck" checked>
+        <span>이름을 바꿀 때 이 구성원의 다른 요일 같은 과목명도 함께 변경 (요일·시간은 그대로)</span>
+      </label>
+    </div>
+    <div class="modal-footer">
+      <button id="deleteBtn" class="btn danger" style="display:none;" onclick="deleteSchedule()">삭제</button>
+      <button class="btn" onclick="closeEditModal()">취소</button>
+      <button id="editSaveBtn" class="btn add-btn" onclick="saveSchedule()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. 학원비 추가 / 수정 / 삭제 모달 -->
+<div id="tuitionModal" class="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tuitionModalTitle">
+    <h2 id="tuitionModalTitle">학원비 항목 수정</h2>
+    <input type="hidden" id="tIdInput">
+    <div class="form-row">
+      <label for="tNameInput">구성원</label>
+      <select id="tNameInput"></select>
+    </div>
+    <div class="form-row">
+      <label for="tSubjectInput">과목명</label>
+      <input type="text" id="tSubjectInput" maxlength="40" placeholder="예: 수영, 미술, 수학" required>
+    </div>
+    <div class="form-row">
+      <label for="tFeeInput">월 수강료 (원 단위 숫자만 입력)</label>
+      <input type="number" id="tFeeInput" placeholder="예: 234000" step="1000" required oninput="autoFillTuitionNote()">
+    </div>
+    <div class="form-row">
+      <label for="tNoteInput">비고 (자동 생성 또는 직접 입력)</label>
+      <input type="text" id="tNoteInput" maxlength="40" placeholder="예: 월 20만원">
+    </div>
+    <div class="modal-footer">
+      <button id="tDeleteBtn" class="btn danger" style="display:none;" onclick="deleteTuition()">삭제</button>
+      <button class="btn" onclick="closeTuitionModal()">취소</button>
+      <button id="tuitionSaveBtn" class="btn add-btn" onclick="saveTuition()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. 설정 · 관리 모달 -->
+<div id="settingsModal" class="modal-backdrop">
+  <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-head">
+      <h2 id="settingsTitle">⚙️ 설정 · 관리</h2>
+      <button class="btn" id="settingsCloseBtn" onclick="closeSettings()">닫기</button>
+    </div>
+
+    <section class="settings-section" id="secFamily">
+      <h3>가족 · 구성원</h3>
+      <div class="form-row">
+        <label for="familyNameInput">가족 이름 (앱 제목)</label>
+        <input type="text" id="familyNameInput" maxlength="30" placeholder="우리 가족 시간표">
+      </div>
+      <div class="form-row">
+        <label>구성원 (아이들)</label>
+        <div id="memberEditList"></div>
+        <div>
+          <button type="button" class="btn" id="addMemberBtn" onclick="addDraftMember()">＋ 구성원 추가</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>시간표 시간 범위</label>
+        <div class="time-row">
+          <select id="gridStartInput" aria-label="시간표 시작 시간"></select>
+          <select id="gridEndInput" aria-label="시간표 종료 시간"></select>
+        </div>
+      </div>
+      <button class="btn add-btn" id="settingsSaveBtn" onclick="saveSettings()">설정 저장</button>
+    </section>
+
+    <section class="settings-section" id="secData">
+      <h3>데이터 백업 · 가족과 공유</h3>
+      <p class="hint">시간표는 이 기기에 자동 저장됩니다. 아래에서 내보내 다른 폰(가족 구성원)으로 옮기거나 백업할 수 있어요. 서버 설치는 필요 없습니다.</p>
+      <div class="data-actions">
+        <button class="btn" id="exportFileBtn" onclick="exportJsonFile()">⬇️ JSON 파일로 저장</button>
+        <button class="btn" id="copyCodeBtn" onclick="copyShareCode()">📋 공유 코드 복사</button>
+      </div>
+      <div class="form-row">
+        <label for="shareCodeBox">공유 코드 (다른 폰의 [공유 코드 붙여넣기]에 붙여넣기)</label>
+        <textarea id="shareCodeBox" rows="3" readonly placeholder="[공유 코드 복사]를 누르면 여기에 표시됩니다."></textarea>
+      </div>
+      <div class="form-row">
+        <label for="importFileInput">JSON 파일 불러오기</label>
+        <input type="file" id="importFileInput" accept="application/json,.json" onchange="importFromFile(this)">
+      </div>
+      <div class="form-row">
+        <label for="importCodeInput">공유 코드 붙여넣기</label>
+        <textarea id="importCodeInput" rows="3" placeholder="FTT1:... 또는 JSON 내용을 붙여넣으세요."></textarea>
+        <div>
+          <button class="btn add-btn" id="importCodeBtn" onclick="importFromCodeBox()">이 코드로 불러오기</button>
+        </div>
+      </div>
+      <p class="data-message" id="dataMessage" role="status"></p>
+      <div class="data-actions">
+        <button class="btn" id="fillSampleBtn" onclick="loadSampleData()">샘플 데이터 넣기</button>
+        <button class="btn danger" id="clearAllBtn" onclick="clearAllSchedule()">전체 일정 비우기</button>
+      </div>
+    </section>
+
+    <section class="settings-section" id="secCloud">
+      <h3>클라우드 동기화 (선택)</h3>
+      <p class="hint">기본은 이 기기에만 저장되는 오프라인 모드예요. 여러 기기에서 가족 시간표를 실시간으로 함께 쓰려면, 본인 Google 계정으로 만든 Apps Script 웹 앱 URL과 가족 비밀번호를 입력하세요. 만드는 방법은 저장소의 <b>README</b>와 <code>apps-script/Code.gs</code>를 참고하세요. URL과 비밀번호는 이 브라우저에만 저장됩니다.</p>
+      <div class="form-row">
+        <label for="cloudUrlInput">Apps Script 웹 앱 URL</label>
+        <input type="url" id="cloudUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <div class="form-row">
+        <label for="cloudPinInput">가족 비밀번호 (Apps Script 속성 APP_PIN)</label>
+        <input type="password" id="cloudPinInput" autocomplete="off" placeholder="가족만 아는 비밀번호">
+      </div>
+      <div class="data-actions">
+        <button class="btn add-btn" id="cloudSaveBtn" onclick="saveCloudSettings()">연동 저장</button>
+        <button class="btn" id="cloudSyncBtn" onclick="manualCloudSync()">지금 동기화</button>
+        <button class="btn danger" id="cloudClearBtn" onclick="clearCloudSettings()">연동 해제</button>
+      </div>
+      <p class="hint" id="cloudStatusText"></p>
+    </section>
+  </div>
+</div>
+
+<script>
+  /* =========================================================
+     상수 · 상태
+     ========================================================= */
+  const STORAGE_KEY = 'FAMILY_TIMETABLE_V1';
+  const DIRTY_KEY = 'FAMILY_TIMETABLE_DIRTY';
+  const CLOUD_URL_KEY = 'FAMILY_TIMETABLE_CLOUD_URL';
+  const CLOUD_PIN_KEY = 'FAMILY_TIMETABLE_CLOUD_PIN';
+
+  const DEFAULT_FAMILY_NAME = '우리 가족 시간표';
+  const DEFAULT_GRID = { startMin: 13 * 60, endMin: 18 * 60 + 30 };
+
+  const DAYS = [
+    { full: '월요일', short: '월' },
+    { full: '화요일', short: '화' },
+    { full: '수요일', short: '수' },
+    { full: '목요일', short: '목' },
+    { full: '금요일', short: '금' }
+  ];
+  const DAY_FULL = DAYS.map(d => d.full);
+
+  const SNAP_MIN = 10;          // 드롭 시각은 10분 단위로 맞춘다
+  const LONG_PRESS_MS = 400;    // 길게 누르기(롱프레스) 시간
+  const MOVE_CANCEL_PX = 10;    // 롱프레스 전 이만큼 움직이면 스크롤·탭으로 본다
+  const GRID_MIN_START = 6 * 60;
+  const GRID_MAX_END = 24 * 60;
+  const MAX_MEMBERS = 8;
+
+  const COLOR_THEMES = [
+    { key: 'rose',    label: '분홍', main: '#ec4899', soft: '#ffe4e6', border: '#fecdd3', text: '#9f1239', chip: '#fce7f3' },
+    { key: 'blue',    label: '파랑', main: '#3b82f6', soft: '#e0f2fe', border: '#bae6fd', text: '#075985', chip: '#dbeafe' },
+    { key: 'emerald', label: '초록', main: '#10b981', soft: '#d1fae5', border: '#a7f3d0', text: '#065f46', chip: '#d1fae5' },
+    { key: 'amber',   label: '노랑', main: '#f59e0b', soft: '#fef3c7', border: '#fde68a', text: '#92400e', chip: '#fef3c7' },
+    { key: 'violet',  label: '보라', main: '#8b5cf6', soft: '#ede9fe', border: '#ddd6fe', text: '#5b21b6', chip: '#ede9fe' },
+    { key: 'teal',    label: '청록', main: '#14b8a6', soft: '#ccfbf1', border: '#99f6e4', text: '#115e59', chip: '#ccfbf1' },
+    { key: 'orange',  label: '주황', main: '#f97316', soft: '#ffedd5', border: '#fed7aa', text: '#9a3412', chip: '#ffedd5' },
+    { key: 'slate',   label: '회색', main: '#64748b', soft: '#e2e8f0', border: '#cbd5e1', text: '#334155', chip: '#e2e8f0' }
+  ];
+
+  let appState = null;
+  let currentFilter = 'ALL';
+  let settingsDraft = null;
+
+  let cloudUrl = localStorage.getItem(CLOUD_URL_KEY) || '';
+  let cloudPin = localStorage.getItem(CLOUD_PIN_KEY) || '';
+  let cloudState = 'local';   // local | loading | ok | err | unauth
+  let cloudLastError = '';
+  let cloudBusy = false;
+  let cloudPushTimer = null;
+  let localDirty = localStorage.getItem(DIRTY_KEY) === '1';
+
+  /* =========================================================
+     유틸
+     ========================================================= */
+  function uid(prefix) {
+    return (prefix || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function clampStr(v, max) {
+    return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max || 40);
+  }
+
+  function timeToMin(tStr) {
+    const parts = String(tStr || '0:0').split(':');
+    return parseInt(parts[0], 10) * 60 + parseInt(parts[1] || '0', 10);
+  }
+
+  function minToTime(min) {
+    const m = Math.max(0, Math.round(Number(min) || 0));
+    const h = Math.floor(m / 60);
+    const mm = m % 60;
+    return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  }
+
+  function cleanTime(t) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '').trim());
+    if (!m) return null;
+    const h = Number(m[1]), mm = Number(m[2]);
+    if (h < 0 || h > 24 || mm > 59) return null;
+    if (h === 24 && mm !== 0) return null;
+    return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  }
+
+  function normalizeDay(d) {
+    const s = String(d || '').trim();
+    if (DAY_FULL.indexOf(s) > -1) return s;
+    const map = { '월': '월요일', '화': '화요일', '수': '수요일', '목': '목요일', '금': '금요일' };
+    return map[s] || null;
+  }
+
+  function formatKRW(num) {
+    return Number(num || 0).toLocaleString('ko-KR') + '원';
+  }
+
+  function getPxPerMin() {
+    return window.innerWidth <= 768 ? 1.75 : 2.0;
+  }
+
+  function themeOf(member) {
+    if (!member) return COLOR_THEMES[0];
+    const found = COLOR_THEMES.find(function (t) { return t.key === member.color; });
+    if (found) return found;
+    const idx = Math.max(0, appState.members.indexOf(member));
+    return COLOR_THEMES[idx % COLOR_THEMES.length];
+  }
+
+  function getGrid() {
+    return (appState && appState.grid) ? appState.grid : DEFAULT_GRID;
+  }
+
+  function getColorClass(sub) {
+    if (!sub) return 'c-default';
+    if (sub.includes('학교') || sub.includes('수업')) return 'c-school';
+    if (sub.includes('도서관') || sub.includes('독서')) return 'c-library';
+    if (sub.includes('수영')) return 'c-swim';
+    if (sub.includes('수학') || sub.includes('영어') || sub.includes('공부') || sub.includes('학원')) return 'c-study';
+    if (sub.includes('미술') || sub.includes('음악') || sub.includes('피아노') || sub.includes('그림')) return 'c-art';
+    if (sub.includes('과학') || sub.includes('탐구')) return 'c-science';
+    if (sub.includes('축구') || sub.includes('체육') || sub.includes('태권도') || sub.includes('운동')) return 'c-soccer';
+    if (sub.includes('코딩') || sub.includes('컴퓨터') || sub.includes('프로그래밍')) return 'c-coding';
+    return 'c-default';
+  }
+
+  function getTodayFull() {
+    const map = { 1: '월요일', 2: '화요일', 3: '수요일', 4: '목요일', 5: '금요일' };
+    return map[new Date().getDay()] || '';
+  }
+
+  /* =========================================================
+     상태 정규화 · 저장
+     ========================================================= */
+  function normalizeState(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+
+    const rawMembers = Array.isArray(obj.members) ? obj.members : [];
+    const members = [];
+    const seenIds = new Set();
+    rawMembers.slice(0, MAX_MEMBERS).forEach(function (m) {
+      if (!m || typeof m !== 'object') return;
+      const name = clampStr(m.name, 20);
+      if (!name) return;
+      let id = '';
+      if (typeof m.id === 'string') id = m.id.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      if (!id || seenIds.has(id)) id = uid('m');
+      seenIds.add(id);
+      const color = COLOR_THEMES.some(function (c) { return c.key === m.color; })
+        ? m.color
+        : COLOR_THEMES[members.length % COLOR_THEMES.length].key;
+      members.push({ id: id, name: name, color: color });
+    });
+    if (members.length === 0) return null;
+
+    const memberIds = new Set(members.map(function (m) { return m.id; }));
+    const nameToId = new Map();
+    members.forEach(function (m) { if (!nameToId.has(m.name)) nameToId.set(m.name, m.id); });
+
+    const usedS = new Set();
+    const schedules = [];
+    (Array.isArray(obj.schedules) ? obj.schedules : []).slice(0, 500).forEach(function (s) {
+      if (!s || typeof s !== 'object') return;
+      let mid = null;
+      if (typeof s.memberId === 'string' && memberIds.has(s.memberId)) mid = s.memberId;
+      else if (typeof s.name === 'string' && nameToId.has(s.name)) mid = nameToId.get(s.name);
+      if (!mid) return;
+      const day = normalizeDay(s.day);
+      if (!day) return;
+      const st = cleanTime(s.startTime);
+      const et = cleanTime(s.endTime);
+      if (!st || !et) return;
+      if (timeToMin(et) <= timeToMin(st)) return;
+      const subject = clampStr(s.subject, 40);
+      if (!subject) return;
+      let id = (typeof s.id === 'string' && s.id) ? s.id.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) : '';
+      if (!id || usedS.has(id)) id = uid('s');
+      usedS.add(id);
+      schedules.push({ id: id, memberId: mid, day: day, startTime: st, endTime: et, subject: subject });
+    });
+
+    const usedT = new Set();
+    const tuitions = [];
+    (Array.isArray(obj.tuitions) ? obj.tuitions : []).slice(0, 200).forEach(function (t) {
+      if (!t || typeof t !== 'object') return;
+      let mid = null;
+      if (typeof t.memberId === 'string' && memberIds.has(t.memberId)) mid = t.memberId;
+      else if (typeof t.name === 'string' && nameToId.has(t.name)) mid = nameToId.get(t.name);
+      if (!mid) return;
+      const subject = clampStr(t.subject, 40);
+      if (!subject) return;
+      const fee = Number(t.fee);
+      if (!isFinite(fee) || fee < 0) return;
+      let id = (typeof t.id === 'string' && t.id) ? t.id.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) : '';
+      if (!id || usedT.has(id)) id = uid('t');
+      usedT.add(id);
+      tuitions.push({ id: id, memberId: mid, subject: subject, fee: Math.round(fee), note: clampStr(t.note, 40) });
+    });
+
+    let startMin = DEFAULT_GRID.startMin;
+    let endMin = DEFAULT_GRID.endMin;
+    if (obj.grid && isFinite(Number(obj.grid.startMin)) && isFinite(Number(obj.grid.endMin))) {
+      startMin = Math.max(GRID_MIN_START, Math.min(GRID_MAX_END - 120, Math.round(Number(obj.grid.startMin) / 30) * 30));
+      endMin = Math.min(GRID_MAX_END, Math.max(startMin + 120, Math.round(Number(obj.grid.endMin) / 30) * 30));
+    }
+    // 일정이 보드 범위 밖이면 보이도록 범위를 넓힌다
+    schedules.forEach(function (s) {
+      const st = timeToMin(s.startTime);
+      const et = timeToMin(s.endTime);
+      if (st < startMin) startMin = Math.max(GRID_MIN_START, Math.floor(st / 30) * 30);
+      if (et > endMin) endMin = Math.min(GRID_MAX_END, Math.ceil(et / 30) * 30);
+    });
+
+    const updatedAt = isFinite(Number(obj.updatedAt)) ? Number(obj.updatedAt) : 0;
+    return {
+      version: 1,
+      familyName: clampStr(obj.familyName, 30) || DEFAULT_FAMILY_NAME,
+      members: members,
+      schedules: schedules,
+      tuitions: tuitions,
+      grid: { startMin: startMin, endMin: endMin },
+      updatedAt: updatedAt
+    };
+  }
+
+  function expandGridForData() {
+    let s = appState.grid.startMin;
+    let e = appState.grid.endMin;
+    appState.schedules.forEach(function (it) {
+      const a = timeToMin(it.startTime);
+      const b = timeToMin(it.endTime);
+      if (a < s) s = Math.max(GRID_MIN_START, Math.floor(a / 30) * 30);
+      if (b > e) e = Math.min(GRID_MAX_END, Math.ceil(b / 30) * 30);
+    });
+    appState.grid = { startMin: s, endMin: e };
+  }
+
+  function loadLocalState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return normalizeState(JSON.parse(raw));
+    } catch (e) {}
+    return null;
+  }
+
+  function saveLocalState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+  }
+
+  function markDirty() {
+    localDirty = true;
+    try { localStorage.setItem(DIRTY_KEY, '1'); } catch (e) {}
+  }
+
+  function clearDirty() {
+    localDirty = false;
+    try { localStorage.removeItem(DIRTY_KEY); } catch (e) {}
+  }
+
+  function touchAndSave() {
+    appState.updatedAt = Date.now();
+    saveLocalState();
+    scheduleCloudPush();
+  }
+
+  /* =========================================================
+     샘플 데이터 (중립적인 예시 — 자유롭게 고치거나 지울 수 있음)
+     ========================================================= */
+  function buildSampleState() {
+    const m1 = uid('m'), m2 = uid('m');
+    function sched(mid, day, st, et, subject) {
+      return { id: uid('s'), memberId: mid, day: day, startTime: st, endTime: et, subject: subject };
+    }
+    return {
+      version: 1,
+      familyName: DEFAULT_FAMILY_NAME,
+      members: [
+        { id: m1, name: '첫째', color: 'rose' },
+        { id: m2, name: '둘째', color: 'blue' }
+      ],
+      schedules: [
+        sched(m1, '월요일', '13:00', '13:40', '학교수업'),
+        sched(m1, '월요일', '15:00', '16:00', '수영'),
+        sched(m1, '화요일', '14:00', '15:00', '미술'),
+        sched(m1, '수요일', '13:00', '13:40', '학교수업'),
+        sched(m1, '수요일', '16:00', '17:00', '수학'),
+        sched(m1, '목요일', '15:00', '16:00', '과학탐구'),
+        sched(m1, '금요일', '14:00', '15:00', '코딩'),
+        sched(m1, '금요일', '16:00', '17:00', '독서'),
+        sched(m2, '월요일', '16:00', '17:00', '수영'),
+        sched(m2, '화요일', '16:00', '17:00', '축구'),
+        sched(m2, '수요일', '15:00', '16:00', '미술'),
+        sched(m2, '목요일', '14:00', '15:00', '수학'),
+        sched(m2, '금요일', '17:00', '18:00', '수영')
+      ],
+      tuitions: [],
+      grid: { startMin: DEFAULT_GRID.startMin, endMin: DEFAULT_GRID.endMin },
+      updatedAt: Date.now()
+    };
+  }
+
+  /* =========================================================
+     상단 · 탭
+     ========================================================= */
+  function updateBadge() {
+    const el = document.getElementById('syncBadge');
+    if (!el) return;
+    if (!isCloudOn()) {
+      el.textContent = '이 기기에 저장';
+      el.className = 'sync-pill';
+      return;
+    }
+    if (cloudState === 'loading') { el.textContent = '동기화 중...'; el.className = 'sync-pill loading'; }
+    else if (cloudState === 'ok') { el.textContent = '클라우드 연결됨'; el.className = 'sync-pill ok'; }
+    else if (cloudState === 'unauth') { el.textContent = '비밀번호 확인'; el.className = 'sync-pill err'; }
+    else if (cloudState === 'err') { el.textContent = '오프라인 저장'; el.className = 'sync-pill err'; }
+    else { el.textContent = '클라우드 연결중'; el.className = 'sync-pill loading'; }
+  }
+
+  function renderTabs() {
+    const tabsEl = document.getElementById('tabs');
+    tabsEl.innerHTML = '';
+    function addTab(filter, label, colorMain) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tab';
+      b.dataset.filter = filter;
+      b.textContent = label;
+      b.style.setProperty('--tab-color', colorMain);
+      b.onclick = function () { setFilter(filter); };
+      if (currentFilter === filter) b.classList.add('active');
+      tabsEl.appendChild(b);
+    }
+    addTab('ALL', '전체', '#1e293b');
+    appState.members.forEach(function (m) {
+      addTab(m.id, m.name + ' 시간표', themeOf(m).main);
+    });
+    addTab('TUITION', '💰 학원비', '#059669');
+  }
+
+  function setFilter(filter) {
+    if (filter !== 'ALL' && filter !== 'TUITION' && !appState.members.some(function (m) { return m.id === filter; })) {
+      filter = 'ALL';
+    }
+    currentFilter = filter;
+    document.querySelectorAll('#tabs .tab').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.filter === filter);
+    });
+    updateTopAddLabel();
+    renderView();
+  }
+
+  function updateTopAddLabel() {
+    const btn = document.getElementById('topAddBtn');
+    if (btn) btn.textContent = currentFilter === 'TUITION' ? '+ 학원비 추가' : '+ 일정 추가';
+  }
+
+  function handleTopAdd() {
+    if (currentFilter === 'TUITION') openTuitionModal();
+    else openEditModal();
+  }
+
+  function renderView() {
+    if (currentFilter === 'TUITION') renderTuitionBoard();
+    else renderScheduleBoards();
+  }
+
+  function renderAll() {
+    document.getElementById('familyTitle').textContent = appState.familyName;
+    document.title = appState.familyName + ' · 시간표';
+    renderTabs();
+    updateTopAddLabel();
+    updateBadge();
+    renderView();
+  }
+
+  /* =========================================================
+     시간표 보드 렌더링
+     ========================================================= */
+  function renderEmptyState() {
+    const container = document.getElementById('boardContainer');
+    container.innerHTML = '';
+    const hero = document.createElement('section');
+    hero.className = 'empty-hero';
+    hero.innerHTML =
+      '<div class="empty-emoji">🗓️</div>' +
+      '<h2>우리 가족 시간표를 시작해 보세요</h2>' +
+      '<p>가족 구성원(아이들)을 추가하면 요일별 시간표와 학원비를 한 화면에서 관리할 수 있어요. 기기에 자동 저장되고, JSON 파일이나 공유 코드로 가족 폰끼리 옮길 수 있습니다.</p>' +
+      '<div class="empty-actions">' +
+      '  <button class="btn add-btn" id="emptyAddMemberBtn" onclick="openSettingsAndAddMember()">＋ 구성원 추가</button>' +
+      '  <button class="btn" id="emptySampleBtn" onclick="loadSampleData()">샘플로 시작하기</button>' +
+      '  <button class="btn" id="emptyImportBtn" onclick="openSettings()">불러오기 · 설정</button>' +
+      '</div>';
+    container.appendChild(hero);
+  }
+
+  function renderScheduleBoards() {
+    if (blockDrag) cleanupBlockDrag(true);
+    const container = document.getElementById('boardContainer');
+    container.innerHTML = '';
+
+    if (!appState.members.length) { renderEmptyState(); return; }
+
+    const todayFull = getTodayFull();
+    const g = getGrid();
+    const pxPerMin = getPxPerMin();
+    const hourPx = 60 * pxPerMin;
+    const halfHourPx = 30 * pxPerMin;
+    const totalHeight = (g.endMin - g.startMin) * pxPerMin;
+
+    const isMobile = window.innerWidth <= 768;
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const showNowLine = nowMin >= g.startMin && nowMin <= g.endMin;
+    const nowTopPx = (nowMin - g.startMin) * pxPerMin;
+
+    const targets = currentFilter === 'ALL'
+      ? appState.members
+      : appState.members.filter(function (m) { return m.id === currentFilter; });
+    if (!targets.length) { renderEmptyState(); return; }
+
+    targets.forEach(function (member) {
+      const theme = themeOf(member);
+      const personItems = appState.schedules.filter(function (d) { return d.memberId === member.id; });
+
+      const card = document.createElement('section');
+      card.className = 'timetable-card';
+      card.dataset.memberId = member.id;
+      card.dataset.memberName = member.name;
+      card.style.setProperty('--m-main', theme.main);
+      card.style.setProperty('--m-soft', theme.soft);
+      card.style.setProperty('--m-border', theme.border);
+      card.style.setProperty('--m-text', theme.text);
+      card.style.setProperty('--m-chip', theme.chip);
+
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'board-title-wrap';
+      const titleEl = document.createElement('div');
+      titleEl.className = 'board-main-title';
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = member.name + '의 시간표';
+      const badge = document.createElement('span');
+      badge.className = 'title-badge';
+      badge.textContent = '주 ' + personItems.length + '회';
+      titleEl.appendChild(nameSpan);
+      titleEl.appendChild(badge);
+      const quickBtn = document.createElement('button');
+      quickBtn.type = 'button';
+      quickBtn.className = 'quick-person-add';
+      quickBtn.textContent = '+ ' + member.name + ' 추가';
+      quickBtn.onclick = function () { openQuickAdd(member.id, todayFull || '월요일', '14:00'); };
+      titleWrap.appendChild(titleEl);
+      titleWrap.appendChild(quickBtn);
+      card.appendChild(titleWrap);
+
+      const headerRow = document.createElement('div');
+      headerRow.className = 'day-header-row';
+      const corner = document.createElement('div');
+      corner.className = 'corner-empty';
+      corner.textContent = '시간';
+      headerRow.appendChild(corner);
+
+      DAYS.forEach(function (d) {
+        const isToday = d.full === todayFull;
+        const pill = document.createElement('div');
+        pill.className = 'day-pill' + (isToday ? ' is-today' : '');
+        pill.dataset.day = d.full;
+        pill.onclick = function () { openQuickAdd(member.id, d.full, '14:00'); };
+        const todayLabel = isToday ? (isMobile ? '·오늘' : ' (오늘)') : '';
+        pill.innerHTML =
+          '<div>' + esc(d.short + todayLabel) + '</div>' +
+          '<span class="add-hint">' + (isMobile ? '+추가' : '+ 일정 추가') + '</span>';
+        headerRow.appendChild(pill);
+      });
+      card.appendChild(headerRow);
+
+      const body = document.createElement('div');
+      body.className = 'timeline-body';
+      body.style.height = totalHeight + 'px';
+
+      const axis = document.createElement('div');
+      axis.className = 'time-axis';
+      for (let m = Math.ceil(g.startMin / 60) * 60; m <= g.endMin; m += 60) {
+        const marker = document.createElement('div');
+        marker.className = 'time-marker';
+        marker.style.top = ((m - g.startMin) * pxPerMin) + 'px';
+        marker.textContent = minToTime(m);
+        axis.appendChild(marker);
+      }
+      body.appendChild(axis);
+
+      const hourOffset = ((60 - (g.startMin % 60)) % 60) * pxPerMin;
+
+      DAYS.forEach(function (d) {
+        const isToday = d.full === todayFull;
+        const track = document.createElement('div');
+        track.className = 'day-track' + (isToday ? ' is-today' : '');
+        track.dataset.day = d.full;
+        track.dataset.memberId = member.id;
+        const baseTrackBg = isToday ? '#fefce8' : '#f8fafc';
+        track.style.backgroundImage =
+          'linear-gradient(to bottom, #e2e8f0 1px, transparent 1px),' +
+          'linear-gradient(to bottom, #eef2f6 1px, transparent 1px),' +
+          'linear-gradient(180deg, ' + baseTrackBg + ' 0%, ' + baseTrackBg + ' 100%)';
+        track.style.backgroundSize = '100% ' + hourPx + 'px, 100% ' + halfHourPx + 'px, 100% 100%';
+        track.style.backgroundPosition = '0 ' + hourOffset + 'px, 0 0, 0 0';
+
+        track.onclick = function (e) {
+          if (e.target !== track) return;
+          const rect = track.getBoundingClientRect();
+          const rawMin = g.startMin + (e.clientY - rect.top) / pxPerMin;
+          const snapped = Math.round(rawMin / 60) * 60;
+          const clickedHour = Math.max(g.startMin, Math.min(g.endMin - 60, snapped));
+          openQuickAdd(member.id, d.full, minToTime(clickedHour));
+        };
+
+        if (isToday && showNowLine) {
+          const line = document.createElement('div');
+          line.className = 'now-line';
+          line.style.top = nowTopPx + 'px';
+          track.appendChild(line);
+        }
+
+        const dayItems = personItems.filter(function (item) { return item.day === d.full; });
+        dayItems.forEach(function (item) {
+          const startM = timeToMin(item.startTime);
+          const endM = timeToMin(item.endTime);
+          const duration = Math.max(28, endM - startM);
+
+          const topPx = Math.max(0, (startM - g.startMin) * pxPerMin);
+          const heightPx = Math.max(18, duration * pxPerMin - 3);
+
+          const block = document.createElement('div');
+          block.className = 'schedule-block ' + getColorClass(item.subject);
+          block.style.top = topPx + 'px';
+          block.style.height = heightPx + 'px';
+          block.dataset.id = item.id;
+          block.dataset.day = d.full;
+          block.dataset.memberId = member.id;
+          block.dataset.baseTop = String(topPx);
+          block.dataset.baseHeight = String(heightPx);
+          let seed = 0;
+          for (let i = 0; i < item.id.length; i++) seed = (seed * 31 + item.id.charCodeAt(i)) % 420;
+          block.style.setProperty('--wdelay', '-' + seed + 'ms');
+
+          block.onclick = function (e) {
+            e.stopPropagation();
+            if (Date.now() < suppressTapUntil) return;
+            openEditModal(item, false);
+          };
+
+          const timeDiv = document.createElement('div');
+          timeDiv.className = 'block-time';
+          timeDiv.textContent = item.startTime + '~' + item.endTime;
+          const subjDiv = document.createElement('div');
+          subjDiv.className = 'block-subject';
+          subjDiv.textContent = item.subject;
+          block.appendChild(timeDiv);
+          block.appendChild(subjDiv);
+          track.appendChild(block);
+        });
+
+        body.appendChild(track);
+      });
+
+      card.appendChild(body);
+      container.appendChild(card);
+    });
+  }
+
+  /* =========================================================
+     길게 눌러 드래그 이동 (롱프레스 → 다른 시간/요일로 이동, 겹치면 밀려남)
+     ========================================================= */
+  let blockDrag = null;
+  let suppressTapUntil = 0;
+  let toastTimer = null;
+
+  function showToast(msg) {
+    let el = document.getElementById('ttToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ttToast';
+      el.className = 'tt-toast';
+      el.setAttribute('role', 'status');
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    requestAnimationFrame(function () { el.classList.add('show'); });
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+  }
+
+  function vibrateShort(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms || 12); } catch (e) {}
+  }
+
+  function getScheduleItemById(id) {
+    return appState.schedules.find(function (d) { return d.id === id; });
+  }
+
+  function onBoardPointerDown(e) {
+    if (blockDrag) cleanupBlockDrag(true);
+    if (currentFilter === 'TUITION') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.isPrimary === false) return;
+    const target = e.target;
+    const block = target && target.closest ? target.closest('.schedule-block') : null;
+    if (!block) return;
+    const item = getScheduleItemById(block.dataset.id);
+    if (!item) return;
+    const card = block.closest('.timetable-card');
+    if (!card) return;
+    const rect = block.getBoundingClientRect();
+    const session = {
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      item: item,
+      block: block,
+      card: card,
+      memberId: item.memberId,
+      startX: e.clientX,
+      startY: e.clientY,
+      grabOffsetX: e.clientX - rect.left,
+      grabOffsetY: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      active: false,
+      timer: null,
+      ghost: null,
+      slot: null,
+      candidate: null
+    };
+    blockDrag = session;
+    window.addEventListener('pointermove', onDragPointerMove, { passive: false });
+    window.addEventListener('pointerup', onDragPointerUp);
+    window.addEventListener('pointercancel', onDragPointerCancel);
+    session.timer = setTimeout(function () { activateBlockDrag(session); }, LONG_PRESS_MS);
+  }
+
+  function activateBlockDrag(session) {
+    if (blockDrag !== session || session.active) return;
+    if (document.querySelector('.modal-backdrop.open')) { cleanupBlockDrag(true); return; }
+    session.active = true;
+    session.block.classList.add('is-drag-origin');
+    document.body.classList.add('block-edit-mode', 'is-block-dragging');
+
+    const ghost = session.block.cloneNode(true);
+    ghost.classList.remove('is-drag-origin');
+    ghost.classList.add('drag-ghost');
+    ghost.removeAttribute('data-id');
+    ghost.removeAttribute('data-day');
+    ghost.removeAttribute('data-member-id');
+    ghost.style.width = session.width + 'px';
+    ghost.style.height = session.height + 'px';
+    ghost.style.left = (session.lastX - session.grabOffsetX) + 'px';
+    ghost.style.top = (session.lastY - session.grabOffsetY) + 'px';
+    document.body.appendChild(ghost);
+    session.ghost = ghost;
+
+    const slot = document.createElement('div');
+    slot.className = 'drop-slot';
+    slot.style.display = 'none';
+    document.body.appendChild(slot);
+    session.slot = slot;
+
+    vibrateShort(12);
+    updateDragPosition(session.lastX, session.lastY);
+  }
+
+  function onDragPointerMove(e) {
+    const s = blockDrag;
+    if (!s || e.pointerId !== s.pointerId) return;
+    s.lastX = e.clientX;
+    s.lastY = e.clientY;
+    if (!s.active) {
+      const dist = Math.hypot(e.clientX - s.startX, e.clientY - s.startY);
+      if (dist > MOVE_CANCEL_PX) cleanupBlockDrag(true);
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    updateDragPosition(e.clientX, e.clientY);
+  }
+
+  function onDragPointerUp(e) {
+    const s = blockDrag;
+    if (!s || e.pointerId !== s.pointerId) return;
+    if (!s.active) { cleanupBlockDrag(true); return; } // 짧은 탭 → 기존 click 동작에 맡김
+    s.lastX = e.clientX;
+    s.lastY = e.clientY;
+    updateDragPosition(e.clientX, e.clientY);
+    finishBlockDrag(s, s.candidate);
+  }
+
+  function onDragPointerCancel(e) {
+    const s = blockDrag;
+    if (!s || e.pointerId !== s.pointerId) return;
+    cleanupBlockDrag(true);
+  }
+
+  function cleanupBlockDrag(clearPreviewAlso) {
+    const s = blockDrag;
+    if (!s) return;
+    if (s.timer) clearTimeout(s.timer);
+    blockDrag = null;
+    window.removeEventListener('pointermove', onDragPointerMove, { passive: false });
+    window.removeEventListener('pointerup', onDragPointerUp);
+    window.removeEventListener('pointercancel', onDragPointerCancel);
+    if (s.ghost && s.ghost.parentNode) s.ghost.parentNode.removeChild(s.ghost);
+    if (s.slot && s.slot.parentNode) s.slot.parentNode.removeChild(s.slot);
+    if (s.block) s.block.classList.remove('is-drag-origin');
+    document.body.classList.remove('block-edit-mode', 'is-block-dragging');
+    if (clearPreviewAlso) clearBlockPreview(s);
+  }
+
+  function updateDragPosition(x, y) {
+    const s = blockDrag;
+    if (!s || !s.active) return;
+    if (s.ghost) {
+      s.ghost.style.left = (x - s.grabOffsetX) + 'px';
+      s.ghost.style.top = (y - s.grabOffsetY) + 'px';
+    }
+    const cand = computeDropCandidate(s, x, y);
+    s.candidate = cand;
+    renderDropPreview(s, cand);
+  }
+
+  // 손가락이 가리키는 요일·시각과, 그 자리에 놓았을 때의 밀려남 결과를 계산한다
+  function computeDropCandidate(s, x, y) {
+    const g = getGrid();
+    const pxPerMin = getPxPerMin();
+    const timeline = s.card.querySelector('.timeline-body');
+    if (!timeline) return null;
+    const tRect = timeline.getBoundingClientRect();
+    const cRect = s.card.getBoundingClientRect();
+    if (x < cRect.left - 8 || x > cRect.right + 8) return null;
+    if (y < tRect.top - 30 || y > tRect.bottom + 30) return null;
+
+    const tracks = Array.from(s.card.querySelectorAll('.day-track'));
+    let best = null;
+    let bestDist = Infinity;
+    for (let i = 0; i < tracks.length; i++) {
+      const tr = tracks[i];
+      const r = tr.getBoundingClientRect();
+      let dist = 0;
+      if (x < r.left) dist = r.left - x;
+      else if (x > r.right) dist = x - r.right;
+      if (dist < bestDist) { bestDist = dist; best = { tr: tr, r: r }; }
+    }
+    if (!best) return null;
+    const tr = best.tr;
+    const r = best.r;
+    const day = tr.dataset.day;
+
+    const dur = Math.max(10, timeToMin(s.item.endTime) - timeToMin(s.item.startTime));
+    const rawMin = g.startMin + (y - s.grabOffsetY - r.top) / pxPerMin;
+    let startMin = Math.round(rawMin / SNAP_MIN) * SNAP_MIN;
+    startMin = Math.max(g.startMin, Math.min(g.endMin - dur, startMin));
+    const endMin = startMin + dur;
+
+    const layout = computeDropLayout(s.memberId, s.item, day, startMin, dur);
+    return { day: day, startMin: startMin, endMin: endMin, dur: dur, layout: layout, track: tr, trackRect: r };
+  }
+
+  // 이동 방향(위/아래)을 우선 시도하고, 자리가 모자라면 반대 방향을 시도한다. 둘 다 안 되면 null(거절)
+  function computeDropLayout(memberId, movingItem, targetDay, targetStart, dur) {
+    const others = appState.schedules
+      .filter(function (d) { return d.memberId === memberId && d !== movingItem && d.day === targetDay; })
+      .map(function (d) { return { item: d, start: timeToMin(d.startTime), end: timeToMin(d.endTime) }; });
+
+    const origStart = timeToMin(movingItem.startTime);
+    let dirs;
+    if (targetDay === movingItem.day) {
+      dirs = targetStart >= origStart ? ['down', 'up'] : ['up', 'down'];
+    } else {
+      const g = getGrid();
+      const spaceDown = g.endMin - (targetStart + dur);
+      const spaceUp = targetStart - g.startMin;
+      dirs = spaceDown >= spaceUp ? ['down', 'up'] : ['up', 'down'];
+    }
+    for (let i = 0; i < dirs.length; i++) {
+      const shifts = simulatePush(others, targetStart, dur, dirs[i]);
+      if (shifts) return { dir: dirs[i], shifts: shifts };
+    }
+    return null;
+  }
+
+  // 겹치는 기존 블록을 dir 쪽으로 차례로 밀어낸다. 보드 범위를 벗어나면 null
+  function simulatePush(others, targetStart, dur, dir) {
+    const g = getGrid();
+    const targetEnd = targetStart + dur;
+    if (targetStart < g.startMin || targetEnd > g.endMin) return null;
+    const shifts = [];
+    if (dir === 'down') {
+      const sorted = others.slice().sort(function (a, b) { return a.start - b.start || a.end - b.end; });
+      let cursor = targetEnd;
+      for (let i = 0; i < sorted.length; i++) {
+        const b = sorted[i];
+        if (b.end <= targetStart) continue;   // 이동 블록보다 위 → 그대로
+        if (b.start >= cursor) continue;      // 겹치지 않음 → 그대로
+        const bDur = b.end - b.start;
+        const newStart = Math.max(b.start, cursor);
+        const newEnd = newStart + bDur;
+        if (newEnd > g.endMin) return null;
+        if (newStart !== b.start) shifts.push({ item: b.item, start: newStart, end: newEnd });
+        cursor = newEnd;
+      }
+      return shifts;
+    }
+    // 위로 밀기
+    const sorted = others.slice().sort(function (a, b) { return b.start - a.start || b.end - a.end; });
+    let cursor = targetStart;
+    for (let i = 0; i < sorted.length; i++) {
+      const b = sorted[i];
+      if (b.start >= targetEnd) continue;   // 이동 블록보다 아래 → 그대로
+      if (b.end <= cursor) continue;        // 겹치지 않음 → 그대로
+      const bDur = b.end - b.start;
+      const newEnd = cursor;
+      const newStart = newEnd - bDur;
+      if (newStart < g.startMin) return null;
+      if (newStart !== b.start) shifts.push({ item: b.item, start: newStart, end: newEnd });
+      cursor = newStart;
+    }
+    return shifts;
+  }
+
+  function renderDropPreview(s, cand) {
+    clearBlockPreview(s);
+    if (!s.slot) return;
+    if (!cand) { s.slot.style.display = 'none'; return; }
+    const g = getGrid();
+    const pxPerMin = getPxPerMin();
+    const r = cand.trackRect;
+    const slot = s.slot;
+    slot.style.display = 'block';
+    slot.style.left = (r.left + 2) + 'px';
+    slot.style.width = Math.max(20, r.width - 4) + 'px';
+    slot.style.top = (r.top + (cand.startMin - g.startMin) * pxPerMin) + 'px';
+    slot.style.height = Math.max(18, (cand.endMin - cand.startMin) * pxPerMin - 3) + 'px';
+    slot.classList.toggle('invalid', !cand.layout);
+    if (!cand.layout) return;
+
+    const track = s.card.querySelector('.day-track[data-day="' + cand.day + '"]');
+    if (!track) return;
+    track.querySelectorAll('.schedule-block').forEach(function (el) {
+      if (el === s.block) return;
+      const id = el.dataset.id;
+      const sh = cand.layout.shifts.find(function (x) { return x.item.id === id; });
+      if (sh) {
+        el.classList.add('preview-shift');
+        el.style.top = ((sh.start - g.startMin) * pxPerMin) + 'px';
+        el.style.height = Math.max(18, (sh.end - sh.start) * pxPerMin - 3) + 'px';
+      }
+    });
+  }
+
+  function clearBlockPreview(s) {
+    if (!s || !s.card) return;
+    s.card.querySelectorAll('.schedule-block.preview-shift').forEach(function (el) {
+      el.classList.remove('preview-shift');
+      const bt = parseFloat(el.dataset.baseTop);
+      const bh = parseFloat(el.dataset.baseHeight);
+      if (!isNaN(bt)) el.style.top = bt + 'px';
+      if (!isNaN(bh)) el.style.height = bh + 'px';
+    });
+  }
+
+  function finishBlockDrag(s, cand) {
+    const item = s.item;
+    const dur = Math.max(10, timeToMin(item.endTime) - timeToMin(item.startTime));
+    let accepted = false;
+    const changedItems = [];
+    if (cand && cand.layout) {
+      const origStart = timeToMin(item.startTime);
+      const isNoop = item.day === cand.day && cand.startMin === origStart;
+      if (!isNoop) {
+        item.day = cand.day;
+        item.startTime = minToTime(cand.startMin);
+        item.endTime = minToTime(cand.startMin + dur);
+        changedItems.push(item);
+        cand.layout.shifts.forEach(function (sh) {
+          if (sh.start !== timeToMin(sh.item.startTime) || sh.end !== timeToMin(sh.item.endTime) || sh.item.day !== cand.day) {
+            sh.item.day = cand.day;
+            sh.item.startTime = minToTime(sh.start);
+            sh.item.endTime = minToTime(sh.end);
+            changedItems.push(sh.item);
+          }
+        });
+        accepted = true;
+      }
+    } else if (cand && !cand.layout) {
+      showToast('이 자리에는 공간이 부족해 원래 자리로 돌아갔어요');
+    }
+    suppressTapUntil = Date.now() + 500;
+    cleanupBlockDrag(false);
+    if (accepted) {
+      expandGridForData();
+      touchAndSave();
+    }
+    renderAll();
+    if (accepted) vibrateShort(8);
+  }
+
+  /* =========================================================
+     학원비 관리 탭 렌더링
+     ========================================================= */
+  function renderTuitionBoard() {
+    const container = document.getElementById('boardContainer');
+    container.innerHTML = '';
+    if (!appState.members.length) { renderEmptyState(); return; }
+
+    const sums = {};
+    appState.members.forEach(function (m) { sums[m.id] = 0; });
+    const counts = {};
+    appState.members.forEach(function (m) { counts[m.id] = 0; });
+    let totalSum = 0;
+    appState.tuitions.forEach(function (t) {
+      if (sums[t.memberId] === undefined) return;
+      sums[t.memberId] += Number(t.fee || 0);
+      counts[t.memberId] += 1;
+      totalSum += Number(t.fee || 0);
+    });
+
+    // 1. 상단 소계 및 총합 요약 카드
+    const summaryGrid = document.createElement('div');
+    summaryGrid.className = 'tuition-summary-grid';
+    appState.members.forEach(function (m) {
+      const theme = themeOf(m);
+      const card = document.createElement('div');
+      card.className = 'sum-card member-sum';
+      card.dataset.memberId = m.id;
+      card.style.setProperty('--m-border', theme.border);
+      card.style.setProperty('--m-chip', theme.chip);
+      card.style.setProperty('--m-text', theme.text);
+      card.innerHTML =
+        '<div class="sum-label">' + esc(m.name) + ' 학원비 소계 (' + counts[m.id] + '과목)</div>' +
+        '<div class="sum-amount">' + esc(formatKRW(sums[m.id])) + '</div>';
+      summaryGrid.appendChild(card);
+    });
+    const totalCard = document.createElement('div');
+    totalCard.className = 'sum-card total-sum';
+    totalCard.innerHTML =
+      '<div class="sum-label">전체 월 총합계</div>' +
+      '<div class="sum-amount">' + esc(formatKRW(totalSum)) + '</div>';
+    summaryGrid.appendChild(totalCard);
+    container.appendChild(summaryGrid);
+
+    // 2. 구성원별 과목별 학원비 상세 카드
+    appState.members.forEach(function (member) {
+      const theme = themeOf(member);
+      const items = appState.tuitions.filter(function (t) { return t.memberId === member.id; });
+
+      const card = document.createElement('section');
+      card.className = 'timetable-card';
+      card.dataset.memberId = member.id;
+      card.dataset.memberName = member.name;
+      card.style.setProperty('--m-main', theme.main);
+      card.style.setProperty('--m-soft', theme.soft);
+      card.style.setProperty('--m-border', theme.border);
+      card.style.setProperty('--m-text', theme.text);
+      card.style.setProperty('--m-chip', theme.chip);
+
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'board-title-wrap';
+      const titleEl = document.createElement('div');
+      titleEl.className = 'board-main-title';
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = member.name + ' 학원비 내역';
+      const badge = document.createElement('span');
+      badge.className = 'title-badge';
+      badge.textContent = '소계 ' + formatKRW(sums[member.id]);
+      titleEl.appendChild(nameSpan);
+      titleEl.appendChild(badge);
+      const quickBtn = document.createElement('button');
+      quickBtn.type = 'button';
+      quickBtn.className = 'quick-person-add';
+      quickBtn.textContent = '+ ' + member.name + ' 학원비 추가';
+      quickBtn.onclick = function () { openTuitionModal(null, member.id); };
+      titleWrap.appendChild(titleEl);
+      titleWrap.appendChild(quickBtn);
+      card.appendChild(titleWrap);
+
+      const list = document.createElement('div');
+      list.className = 'tuition-list';
+
+      if (items.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'tuition-empty';
+        empty.textContent = '등록된 학원비 항목이 없어요. [+ ' + member.name + ' 학원비 추가]로 넣어 보세요.';
+        list.appendChild(empty);
+      } else {
+        items.forEach(function (item) {
+          const row = document.createElement('div');
+          row.className = 'tuition-item';
+          row.dataset.id = item.id;
+          row.onclick = function () { openTuitionModal(item); };
+          const left = document.createElement('div');
+          left.className = 't-left';
+          const subj = document.createElement('span');
+          subj.className = 't-subject';
+          subj.textContent = item.subject;
+          left.appendChild(subj);
+          if (item.note) {
+            const note = document.createElement('span');
+            note.className = 't-note';
+            note.textContent = item.note;
+            left.appendChild(note);
+          }
+          const right = document.createElement('div');
+          right.className = 't-right';
+          const fee = document.createElement('span');
+          fee.className = 't-fee';
+          fee.textContent = formatKRW(item.fee);
+          const edit = document.createElement('span');
+          edit.className = 't-edit-btn';
+          edit.textContent = '수정/삭제';
+          right.appendChild(fee);
+          right.appendChild(edit);
+          row.appendChild(left);
+          row.appendChild(right);
+          list.appendChild(row);
+        });
+      }
+
+      card.appendChild(list);
+      container.appendChild(card);
+    });
+  }
+
+  /* =========================================================
+     클라우드 동기화 (선택 — 본인 Google 계정의 Apps Script 웹 앱)
+     ========================================================= */
+  function isCloudOn() {
+    return !!(cloudUrl && cloudPin);
+  }
+
+  async function pushCloudState() {
+    if (!isCloudOn() || cloudBusy) return;
+    cloudBusy = true;
+    try {
+      const snap = Object.assign({}, appState, { updatedAt: Date.now() });
+      appState.updatedAt = snap.updatedAt;
+      saveLocalState();
+      const res = await fetch(cloudUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ pin: cloudPin, action: 'save', state: snap })
+      });
+      const json = await res.json();
+      if (json && json.error === 'unauthorized') {
+        cloudState = 'unauth';
+        cloudLastError = '가족 비밀번호가 맞지 않아요.';
+        updateBadge();
+        refreshCloudSection();
+        return;
+      }
+      if (!json || json.status !== 'success') throw new Error((json && json.message) || '저장 실패');
+      clearDirty();
+      cloudState = 'ok';
+      cloudLastError = '';
+      updateBadge();
+      refreshCloudSection();
+    } catch (e) {
+      cloudState = 'err';
+      cloudLastError = e && e.message ? e.message : '연결 실패';
+      updateBadge();
+      refreshCloudSection();
+    } finally {
+      cloudBusy = false;
+    }
+  }
+
+  async function syncFromCloud(showLoading) {
+    if (!isCloudOn() || cloudBusy) return;
+    cloudBusy = true;
+    if (showLoading) {
+      cloudState = 'loading';
+      updateBadge();
+      refreshCloudSection();
+    }
+    try {
+      const res = await fetch(cloudUrl + '?t=' + Date.now() + '&pin=' + encodeURIComponent(cloudPin));
+      const json = await res.json();
+      if (json && json.error === 'unauthorized') {
+        cloudState = 'unauth';
+        cloudLastError = '가족 비밀번호가 맞지 않아요.';
+        updateBadge();
+        refreshCloudSection();
+        return;
+      }
+      if (!json || json.status !== 'success') throw new Error((json && json.message) || '응답 오류');
+      cloudState = 'ok';
+      cloudLastError = '';
+      updateBadge();
+      const remote = json.state ? normalizeState(json.state) : null;
+      if (remote) {
+        if (!localDirty) {
+          if (remote.updatedAt !== appState.updatedAt) {
+            appState = remote;
+            if (!appState.updatedAt) appState.updatedAt = Date.now();
+            saveLocalState();
+            ensureFilterValid();
+            renderAll();
+          }
+        } else if (remote.updatedAt > appState.updatedAt) {
+          appState = remote;
+          clearDirty();
+          saveLocalState();
+          ensureFilterValid();
+          renderAll();
+          refreshCloudSection();
+        } else {
+          cloudBusy = false;
+          await pushCloudState();
+          return;
+        }
+      } else {
+        // 서버가 비어 있으면 이 기기 데이터를 올린다
+        cloudBusy = false;
+        await pushCloudState();
+        return;
+      }
+      refreshCloudSection();
+    } catch (e) {
+      cloudState = 'err';
+      cloudLastError = e && e.message ? e.message : '연결 실패';
+      updateBadge();
+      refreshCloudSection();
+    } finally {
+      cloudBusy = false;
+    }
+  }
+
+  function scheduleCloudPush() {
+    markDirty();
+    if (!isCloudOn()) return;
+    if (cloudPushTimer) clearTimeout(cloudPushTimer);
+    cloudPushTimer = setTimeout(function () {
+      cloudPushTimer = null;
+      if (cloudState === 'unauth') return;
+      pushCloudState();
+    }, 250);
+  }
+
+  function ensureFilterValid() {
+    if (currentFilter !== 'ALL' && currentFilter !== 'TUITION' &&
+        !appState.members.some(function (m) { return m.id === currentFilter; })) {
+      currentFilter = 'ALL';
+    }
+  }
+
+  function refreshCloudSection() {
+    const urlInput = document.getElementById('cloudUrlInput');
+    const pinInput = document.getElementById('cloudPinInput');
+    const status = document.getElementById('cloudStatusText');
+    if (!status) return;
+    if (urlInput && document.activeElement !== urlInput) urlInput.value = cloudUrl;
+    if (pinInput && document.activeElement !== pinInput) pinInput.value = cloudPin;
+    if (!isCloudOn()) {
+      status.textContent = '현재 상태: 오프라인 모드 (이 기기에만 저장).';
+      return;
+    }
+    if (cloudState === 'ok') {
+      status.textContent = '현재 상태: 클라우드 연결됨 ✓ — 가족 폰끼리 같은 시간표를 주고받습니다.';
+    } else if (cloudState === 'loading') {
+      status.textContent = '현재 상태: 동기화 중...';
+    } else if (cloudState === 'unauth') {
+      status.textContent = '현재 상태: 가족 비밀번호가 맞지 않아요. Apps Script 속성 APP_PIN 값을 확인해 주세요.';
+    } else if (cloudState === 'err') {
+      status.textContent = '현재 상태: 클라우드에 연결하지 못했어요 (' + cloudLastError + '). 이 기기에는 그대로 저장됩니다.';
+    } else {
+      status.textContent = '현재 상태: 클라우드 연결 준비 중...';
+    }
+  }
+
+  function saveCloudSettings() {
+    const url = document.getElementById('cloudUrlInput').value.trim();
+    const pin = document.getElementById('cloudPinInput').value.trim();
+    if (!url || !pin) { alert('웹 앱 URL과 가족 비밀번호를 모두 입력해 주세요.'); return; }
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/.test(url)) {
+      alert('Google Apps Script 웹 앱 URL 형식이 아니에요.\n예: https://script.google.com/macros/s/.../exec');
+      return;
+    }
+    cloudUrl = url;
+    cloudPin = pin;
+    try {
+      localStorage.setItem(CLOUD_URL_KEY, cloudUrl);
+      localStorage.setItem(CLOUD_PIN_KEY, cloudPin);
+    } catch (e) {}
+    cloudState = 'loading';
+    cloudLastError = '';
+    updateBadge();
+    refreshCloudSection();
+    syncFromCloud(true);
+  }
+
+  function clearCloudSettings() {
+    if (!isCloudOn()) { refreshCloudSection(); return; }
+    if (!confirm('클라우드 연동을 해제할까요?\n이 기기의 시간표는 그대로 남고 자동 동기화만 멈춥니다.')) return;
+    cloudUrl = '';
+    cloudPin = '';
+    cloudState = 'local';
+    cloudLastError = '';
+    try {
+      localStorage.removeItem(CLOUD_URL_KEY);
+      localStorage.removeItem(CLOUD_PIN_KEY);
+    } catch (e) {}
+    updateBadge();
+    refreshCloudSection();
+  }
+
+  function manualCloudSync() {
+    if (!isCloudOn()) { showToast('먼저 클라우드 연동을 저장해 주세요'); return; }
+    syncFromCloud(true);
+  }
+
+  function pollCloud() {
+    if (!isCloudOn() || cloudBusy) return;
+    if (blockDrag) return;
+    if (document.querySelector('.modal-backdrop.open')) return;
+    if (cloudState === 'unauth') return;
+    if (localDirty) {
+      pushCloudState();
+    } else {
+      syncFromCloud(false);
+    }
+  }
+
+  /* =========================================================
+     시간표 모달 & 동일 과목명 일괄 변경 제어
+     ========================================================= */
+  function fillMemberSelect(selectEl, selectedId) {
+    selectEl.innerHTML = '';
+    appState.members.forEach(function (m) {
+      const o = document.createElement('option');
+      o.value = m.id;
+      o.textContent = m.name;
+      selectEl.appendChild(o);
+    });
+    if (selectedId && appState.members.some(function (m) { return m.id === selectedId; })) {
+      selectEl.value = selectedId;
+    }
+  }
+
+  function pickSubject(name) {
+    document.getElementById('subjectInput').value = name;
+  }
+
+  function openQuickAdd(memberId, dayFull, startTime) {
+    const g = getGrid();
+    const st = timeToMin(startTime);
+    let et = st + 60;
+    if (et > g.endMin) et = st + 30;
+    const endTime = minToTime(et);
+    openEditModal({ memberId: memberId, day: dayFull, startTime: startTime, endTime: endTime, subject: '' }, true);
+  }
+
+  function openEditModal(item, isNewPreset) {
+    if (!appState.members.length) {
+      openSettingsAndAddMember();
+      return;
+    }
+    const modal = document.getElementById('editModal');
+    const delBtn = document.getElementById('deleteBtn');
+    const renameWrap = document.getElementById('renameAllWrap');
+    const defaultMemberId = (currentFilter !== 'ALL' && currentFilter !== 'TUITION')
+      ? currentFilter
+      : appState.members[0].id;
+
+    if (item && !isNewPreset) {
+      document.getElementById('modalTitle').textContent = '시간표 수정 / 삭제';
+      document.getElementById('editIdInput').value = item.id;
+      document.getElementById('originalSubjectInput').value = item.subject;
+      fillMemberSelect(document.getElementById('nameInput'), item.memberId);
+      document.getElementById('dayInput').value = item.day;
+      document.getElementById('startInput').value = item.startTime;
+      document.getElementById('endInput').value = item.endTime;
+      document.getElementById('subjectInput').value = item.subject;
+      document.getElementById('renameAllCheck').checked = true;
+      renameWrap.style.display = 'flex';
+      delBtn.style.display = 'block';
+    } else {
+      document.getElementById('modalTitle').textContent = '새 시간표 추가';
+      document.getElementById('editIdInput').value = '';
+      document.getElementById('originalSubjectInput').value = '';
+      fillMemberSelect(document.getElementById('nameInput'), item && item.memberId ? item.memberId : defaultMemberId);
+      document.getElementById('dayInput').value = item && item.day ? item.day : (getTodayFull() || '월요일');
+      document.getElementById('startInput').value = item && item.startTime ? item.startTime : '14:00';
+      document.getElementById('endInput').value = item && item.endTime ? item.endTime : '15:00';
+      document.getElementById('subjectInput').value = '';
+      renameWrap.style.display = 'none';
+      delBtn.style.display = 'none';
+    }
+    modal.classList.add('open');
+  }
+
+  function closeEditModal() {
+    document.getElementById('editModal').classList.remove('open');
+  }
+
+  function saveSchedule() {
+    const id = document.getElementById('editIdInput').value;
+    const oldSubject = document.getElementById('originalSubjectInput').value;
+    const memberId = document.getElementById('nameInput').value;
+    const day = document.getElementById('dayInput').value;
+    const startTime = document.getElementById('startInput').value;
+    const endTime = document.getElementById('endInput').value;
+    const subject = document.getElementById('subjectInput').value.trim();
+    const renameAll = document.getElementById('renameAllCheck').checked;
+
+    if (!startTime || !endTime || !subject) {
+      alert('시간과 과목명을 모두 입력해 주세요.');
+      return;
+    }
+    if (timeToMin(endTime) <= timeToMin(startTime)) {
+      alert('종료 시간은 시작 시간보다 늦어야 해요.');
+      return;
+    }
+    if (!appState.members.some(function (m) { return m.id === memberId; })) {
+      alert('구성원을 선택해 주세요.');
+      return;
+    }
+
+    if (id) {
+      const it = appState.schedules.find(function (s) { return s.id === id; });
+      if (it) {
+        it.memberId = memberId;
+        it.day = day;
+        it.startTime = startTime;
+        it.endTime = endTime;
+        it.subject = subject.slice(0, 40);
+        if (renameAll && oldSubject && oldSubject !== it.subject) {
+          appState.schedules.forEach(function (s) {
+            if (s !== it && s.memberId === memberId && s.subject === oldSubject) s.subject = it.subject;
+          });
+        }
+      }
+    } else {
+      appState.schedules.push({
+        id: uid('s'), memberId: memberId, day: day,
+        startTime: startTime, endTime: endTime, subject: subject.slice(0, 40)
+      });
+    }
+
+    expandGridForData();
+    closeEditModal();
+    touchAndSave();
+    renderAll();
+  }
+
+  function deleteSchedule() {
+    const id = document.getElementById('editIdInput').value;
+    const subject = document.getElementById('subjectInput').value;
+    if (!id || !confirm('[' + subject + '] 일정을 삭제할까요?')) return;
+    appState.schedules = appState.schedules.filter(function (s) { return s.id !== id; });
+    closeEditModal();
+    touchAndSave();
+    renderAll();
+  }
+
+  /* =========================================================
+     학원비 모달 제어
+     ========================================================= */
+  function autoFillTuitionNote() {
+    const feeVal = Number(document.getElementById('tFeeInput').value || 0);
+    if (feeVal > 0) {
+      const man = feeVal / 10000;
+      document.getElementById('tNoteInput').value = '월 ' + man + '만원';
+    }
+  }
+
+  function openTuitionModal(item, defaultMemberId) {
+    if (!appState.members.length) {
+      openSettingsAndAddMember();
+      return;
+    }
+    const modal = document.getElementById('tuitionModal');
+    const delBtn = document.getElementById('tDeleteBtn');
+    const fallbackId = (currentFilter !== 'ALL' && currentFilter !== 'TUITION')
+      ? currentFilter
+      : appState.members[0].id;
+
+    if (item) {
+      document.getElementById('tuitionModalTitle').textContent = '학원비 수정 / 삭제';
+      document.getElementById('tIdInput').value = item.id;
+      fillMemberSelect(document.getElementById('tNameInput'), item.memberId);
+      document.getElementById('tSubjectInput').value = item.subject;
+      document.getElementById('tFeeInput').value = item.fee;
+      document.getElementById('tNoteInput').value = item.note || '';
+      delBtn.style.display = 'block';
+    } else {
+      document.getElementById('tuitionModalTitle').textContent = '새 학원비 추가';
+      document.getElementById('tIdInput').value = '';
+      fillMemberSelect(document.getElementById('tNameInput'), defaultMemberId || fallbackId);
+      document.getElementById('tSubjectInput').value = '';
+      document.getElementById('tFeeInput').value = '';
+      document.getElementById('tNoteInput').value = '';
+      delBtn.style.display = 'none';
+    }
+    modal.classList.add('open');
+  }
+
+  function closeTuitionModal() {
+    document.getElementById('tuitionModal').classList.remove('open');
+  }
+
+  function saveTuition() {
+    const id = document.getElementById('tIdInput').value;
+    const memberId = document.getElementById('tNameInput').value;
+    const subject = document.getElementById('tSubjectInput').value.trim();
+    const fee = Number(document.getElementById('tFeeInput').value || 0);
+    const note = document.getElementById('tNoteInput').value.trim();
+
+    if (!subject || !fee) {
+      alert('과목명과 수강료를 입력해 주세요.');
+      return;
+    }
+    if (!appState.members.some(function (m) { return m.id === memberId; })) {
+      alert('구성원을 선택해 주세요.');
+      return;
+    }
+
+    if (id) {
+      const idx = appState.tuitions.findIndex(function (t) { return t.id === id; });
+      if (idx > -1) appState.tuitions[idx] = { id: id, memberId: memberId, subject: subject.slice(0, 40), fee: Math.round(fee), note: note.slice(0, 40) };
+    } else {
+      appState.tuitions.push({ id: uid('t'), memberId: memberId, subject: subject.slice(0, 40), fee: Math.round(fee), note: note.slice(0, 40) });
+    }
+    closeTuitionModal();
+    touchAndSave();
+    renderAll();
+  }
+
+  function deleteTuition() {
+    const id = document.getElementById('tIdInput').value;
+    const subject = document.getElementById('tSubjectInput').value;
+    if (!id || !confirm('[' + subject + '] 학원비 항목을 삭제할까요?')) return;
+    appState.tuitions = appState.tuitions.filter(function (t) { return t.id !== id; });
+    closeTuitionModal();
+    touchAndSave();
+    renderAll();
+  }
+
+  /* =========================================================
+     설정 · 관리 모달 (가족·구성원 / 데이터 / 클라우드)
+     ========================================================= */
+  function buildGridOptions() {
+    const startSel = document.getElementById('gridStartInput');
+    const endSel = document.getElementById('gridEndInput');
+    startSel.innerHTML = '';
+    endSel.innerHTML = '';
+    for (let m = GRID_MIN_START; m <= 20 * 60; m += 30) {
+      const o = document.createElement('option');
+      o.value = String(m);
+      o.textContent = minToTime(m);
+      startSel.appendChild(o);
+    }
+    for (let m = 8 * 60; m <= GRID_MAX_END; m += 30) {
+      const o = document.createElement('option');
+      o.value = String(m);
+      o.textContent = minToTime(m);
+      endSel.appendChild(o);
+    }
+  }
+
+  function openSettings() {
+    refreshSettingsDraft();
+    document.getElementById('settingsModal').classList.add('open');
+  }
+
+  function openSettingsAndAddMember() {
+    openSettings();
+    addDraftMember();
+  }
+
+  function closeSettings() {
+    document.getElementById('settingsModal').classList.remove('open');
+  }
+
+  function refreshSettingsDraft() {
+    settingsDraft = {
+      members: appState.members.map(function (m) { return { id: m.id, name: m.name, color: m.color, isNew: false }; }),
+      removedIds: []
+    };
+    document.getElementById('familyNameInput').value = appState.familyName;
+    document.getElementById('gridStartInput').value = String(appState.grid.startMin);
+    document.getElementById('gridEndInput').value = String(appState.grid.endMin);
+    renderMemberEditor();
+    document.getElementById('shareCodeBox').value = '';
+    document.getElementById('importCodeInput').value = '';
+    setDataMessage('', false);
+    refreshCloudSection();
+  }
+
+  function renderMemberEditor() {
+    const list = document.getElementById('memberEditList');
+    list.innerHTML = '';
+    if (!settingsDraft) return;
+    settingsDraft.members.forEach(function (m, idx) {
+      const row = document.createElement('div');
+      row.className = 'member-row';
+      row.dataset.idx = String(idx);
+
+      const sel = document.createElement('select');
+      sel.className = 'm-color';
+      sel.setAttribute('aria-label', '구성원 색상');
+      COLOR_THEMES.forEach(function (t) {
+        const o = document.createElement('option');
+        o.value = t.key;
+        o.textContent = '● ' + t.label;
+        sel.appendChild(o);
+      });
+      sel.value = m.color;
+      sel.onchange = function () { onMemberDraftChange(idx, 'color', sel.value); };
+
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'm-name';
+      inp.maxLength = 20;
+      inp.placeholder = '이름 (예: 첫째)';
+      inp.setAttribute('aria-label', '구성원 이름');
+      inp.value = m.name;
+      inp.oninput = function () { onMemberDraftChange(idx, 'name', inp.value); };
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn m-del';
+      del.textContent = '삭제';
+      del.onclick = function () { removeDraftMember(idx); };
+
+      row.appendChild(sel);
+      row.appendChild(inp);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  function onMemberDraftChange(idx, field, value) {
+    if (!settingsDraft || !settingsDraft.members[idx]) return;
+    settingsDraft.members[idx][field] = value;
+  }
+
+  function addDraftMember() {
+    if (!settingsDraft) return;
+    if (settingsDraft.members.length >= MAX_MEMBERS) {
+      alert('구성원은 최대 ' + MAX_MEMBERS + '명까지 추가할 수 있어요.');
+      return;
+    }
+    const used = new Set(settingsDraft.members.map(function (m) { return m.color; }));
+    const theme = COLOR_THEMES.find(function (t) { return !used.has(t.key); }) ||
+      COLOR_THEMES[settingsDraft.members.length % COLOR_THEMES.length];
+    settingsDraft.members.push({ id: uid('m'), name: '', color: theme.key, isNew: true });
+    renderMemberEditor();
+    const inputs = document.querySelectorAll('#memberEditList .m-name');
+    const last = inputs[inputs.length - 1];
+    if (last) { try { last.focus(); } catch (e) {} }
+  }
+
+  function removeDraftMember(idx) {
+    if (!settingsDraft) return;
+    const m = settingsDraft.members[idx];
+    if (!m) return;
+    if (!m.isNew) {
+      const sc = appState.schedules.filter(function (s) { return s.memberId === m.id; }).length;
+      const tc = appState.tuitions.filter(function (t) { return t.memberId === m.id; }).length;
+      const msg = '[' + (m.name || '이름 없음') + '] 구성원을 삭제할까요?\n이 구성원의 일정 ' + sc + '개, 학원비 ' + tc + '개도 함께 삭제됩니다.';
+      if (!confirm(msg)) return;
+      settingsDraft.removedIds.push(m.id);
+    }
+    settingsDraft.members.splice(idx, 1);
+    renderMemberEditor();
+  }
+
+  function saveSettings() {
+    if (!settingsDraft) refreshSettingsDraft();
+    const familyName = clampStr(document.getElementById('familyNameInput').value, 30) || DEFAULT_FAMILY_NAME;
+    const names = settingsDraft.members.map(function (m) { return clampStr(m.name, 20); });
+    if (settingsDraft.members.length === 0) {
+      alert('구성원을 최소 1명 추가해 주세요.');
+      return;
+    }
+    if (names.some(function (n) { return !n; })) {
+      alert('구성원 이름을 모두 입력해 주세요.');
+      return;
+    }
+    if (new Set(names).size !== names.length) {
+      alert('같은 이름의 구성원이 두 명 있어요. 이름을 다르게 지어 주세요.');
+      return;
+    }
+    const startMin = Number(document.getElementById('gridStartInput').value);
+    const endMin = Number(document.getElementById('gridEndInput').value);
+    if (!(endMin - startMin >= 120)) {
+      alert('시간표 범위는 최소 2시간 이상이어야 해요.');
+      return;
+    }
+
+    const removed = new Set(settingsDraft.removedIds);
+    appState.members = settingsDraft.members.map(function (m) {
+      const color = COLOR_THEMES.some(function (c) { return c.key === m.color; }) ? m.color : 'blue';
+      return { id: m.id, name: clampStr(m.name, 20), color: color };
+    });
+    appState.schedules = appState.schedules.filter(function (s) { return !removed.has(s.memberId); });
+    appState.tuitions = appState.tuitions.filter(function (t) { return !removed.has(t.memberId); });
+    appState.familyName = familyName;
+    const prevStart = appState.grid.startMin, prevEnd = appState.grid.endMin;
+    appState.grid = { startMin: startMin, endMin: endMin };
+    expandGridForData();
+    const expanded = appState.grid.startMin !== prevStart || appState.grid.endMin !== prevEnd;
+    ensureFilterValid();
+    touchAndSave();
+    renderAll();
+    refreshSettingsDraft();
+    showToast(expanded ? '설정을 저장했어요 (일정에 맞춰 시간표 범위를 넓혔어요)' : '설정을 저장했어요');
+  }
+
+  /* =========================================================
+     데이터 내보내기 · 불러오기 (JSON 파일 / 공유 코드)
+     ========================================================= */
+  function buildExportObject() {
+    return {
+      app: 'family-timetable',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      familyName: appState.familyName,
+      members: appState.members.map(function (m) { return { id: m.id, name: m.name, color: m.color }; }),
+      schedules: appState.schedules.map(function (s) {
+        return { id: s.id, memberId: s.memberId, day: s.day, startTime: s.startTime, endTime: s.endTime, subject: s.subject };
+      }),
+      tuitions: appState.tuitions.map(function (t) {
+        return { id: t.id, memberId: t.memberId, subject: t.subject, fee: t.fee, note: t.note || '' };
+      }),
+      grid: { startMin: appState.grid.startMin, endMin: appState.grid.endMin }
+    };
+  }
+
+  function b64EncodeUnicode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function b64DecodeUnicode(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function parseShareText(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return null;
+    try {
+      if (s.charAt(0) === '{') return JSON.parse(s);
+      if (s.indexOf('FTT1:') === 0) {
+        const body = s.slice(5).replace(/\s+/g, '');
+        return JSON.parse(b64DecodeUnicode(body));
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function setDataMessage(text, isErr) {
+    const el = document.getElementById('dataMessage');
+    if (!el) return;
+    el.textContent = text || '';
+    el.classList.toggle('err', !!isErr);
+  }
+
+  function exportJsonFile() {
+    const obj = buildExportObject();
+    const text = JSON.stringify(obj, null, 2);
+    const d = new Date();
+    const pad = function (n) { return String(n).padStart(2, '0'); };
+    const name = 'family-timetable-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json';
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveTextFile === 'function') {
+      try {
+        const saved = window.AndroidBridge.saveTextFile(name, text);
+        setDataMessage('저장했어요: ' + (saved || name), false);
+        showToast('JSON 파일을 저장했어요 (' + name + ')');
+        return;
+      } catch (e) {}
+    }
+    try {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      setDataMessage('JSON 파일로 내보냈어요 (' + name + ')', false);
+      showToast('JSON 파일을 내보냈어요');
+    } catch (e) {
+      setDataMessage('파일 저장을 지원하지 않는 환경이에요. [공유 코드 복사]를 이용해 주세요.', true);
+    }
+  }
+
+  async function copyTextToClipboard(text, textareaEl) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.copyToClipboard === 'function') {
+      try { window.AndroidBridge.copyToClipboard(text); return true; } catch (e) {}
+    }
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = textareaEl || document.getElementById('shareCodeBox');
+      ta.value = text;
+      ta.focus();
+      ta.select();
+      if (ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+      return document.execCommand('copy');
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function copyShareCode() {
+    const code = 'FTT1:' + b64EncodeUnicode(JSON.stringify(buildExportObject()));
+    const box = document.getElementById('shareCodeBox');
+    box.value = code;
+    const ok = await copyTextToClipboard(code, box);
+    if (ok) {
+      setDataMessage('공유 코드를 복사했어요. 다른 폰에서 [공유 코드 붙여넣기]에 넣으면 됩니다.', false);
+      showToast('공유 코드를 복사했어요');
+    } else {
+      setDataMessage('복사가 막혀 있으면 위 칸의 코드를 길게 눌러 직접 복사해 주세요.', true);
+      showToast('공유 코드를 만들었어요 — 칸에서 직접 복사해 주세요');
+    }
+  }
+
+  function applyImportedState(obj) {
+    const normalized = normalizeState(obj);
+    if (!normalized) return { ok: false, message: '이 파일/코드에서 시간표 데이터를 찾지 못했어요.' };
+    const hasData = appState.schedules.length > 0 || appState.tuitions.length > 0 || appState.members.length > 0;
+    if (hasData) {
+      if (!confirm('지금 시간표를 불러온 내용으로 바꿀까요?\n(현재 시간표는 사라집니다)')) {
+        return { ok: false, cancelled: true };
+      }
+    }
+    normalized.updatedAt = Date.now();
+    appState = normalized;
+    expandGridForData();
+    currentFilter = 'ALL';
+    touchAndSave();
+    renderAll();
+    return {
+      ok: true,
+      message: '시간표를 불러왔어요 (구성원 ' + appState.members.length + '명 · 일정 ' + appState.schedules.length + '개)'
+    };
+  }
+
+  function importFromCodeBox() {
+    const raw = document.getElementById('importCodeInput').value.trim();
+    if (!raw) { setDataMessage('붙여넣은 코드가 없어요.', true); return; }
+    const obj = parseShareText(raw);
+    if (!obj) {
+      setDataMessage('코드를 읽지 못했어요. FTT1:으로 시작하는 코드나 JSON을 붙여넣어 주세요.', true);
+      return;
+    }
+    const r = applyImportedState(obj);
+    if (r.ok) {
+      document.getElementById('importCodeInput').value = '';
+      closeSettings();
+      showToast(r.message);
+    } else if (!r.cancelled) {
+      setDataMessage(r.message, true);
+    }
+  }
+
+  function importFromFile(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      let obj = null;
+      try { obj = JSON.parse(String(reader.result)); } catch (e) { obj = parseShareText(String(reader.result)); }
+      input.value = '';
+      if (!obj) { setDataMessage('JSON 파일을 읽지 못했어요.', true); return; }
+      const r = applyImportedState(obj);
+      if (r.ok) {
+        closeSettings();
+        showToast(r.message);
+      } else if (!r.cancelled) {
+        setDataMessage(r.message, true);
+      }
+    };
+    reader.onerror = function () { input.value = ''; setDataMessage('파일을 읽는 중 오류가 났어요.', true); };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function loadSampleData() {
+    const hasData = appState.members.length > 0 && (appState.schedules.length > 0 || appState.tuitions.length > 0);
+    if (hasData && !confirm('샘플 시간표로 바꿀까요?\n지금 시간표와 구성원이 샘플(첫째·둘째)로 바뀝니다.')) return;
+    appState = buildSampleState();
+    currentFilter = 'ALL';
+    touchAndSave();
+    renderAll();
+    if (document.getElementById('settingsModal').classList.contains('open')) {
+      refreshSettingsDraft();
+      setDataMessage('샘플 시간표를 넣었어요 (구성원 2명 · 일정 13개).', false);
+    }
+    showToast('샘플 시간표를 넣었어요');
+  }
+
+  function clearAllSchedule() {
+    if (appState.schedules.length === 0 && appState.tuitions.length === 0) {
+      showToast('이미 비어 있어요');
+      return;
+    }
+    if (!confirm('모든 일정과 학원비를 지울까요?\n구성원은 그대로 남습니다.')) return;
+    appState.schedules = [];
+    appState.tuitions = [];
+    touchAndSave();
+    renderAll();
+    if (document.getElementById('settingsModal').classList.contains('open')) {
+      setDataMessage('일정과 학원비를 모두 비웠어요.', false);
+    }
+    showToast('일정과 학원비를 비웠어요');
+  }
+
+  /* =========================================================
+     드래그 보조 이벤트 (스크롤 차단·기본 메뉴 방지·드래그 직후 클릭 무시)
+     ========================================================= */
+  document.addEventListener('touchmove', function (e) {
+    if (blockDrag && blockDrag.active) e.preventDefault();
+  }, { passive: false });
+
+  window.addEventListener('scroll', function () {
+    if (blockDrag && !blockDrag.active) cleanupBlockDrag(true);
+  }, true);
+
+  document.addEventListener('contextmenu', function (e) {
+    if (blockDrag && e.target && e.target.closest && e.target.closest('.schedule-block')) e.preventDefault();
+  });
+  document.addEventListener('dragstart', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.schedule-block')) e.preventDefault();
+  });
+  document.addEventListener('click', function (e) {
+    if (Date.now() < suppressTapUntil) {
+      e.stopPropagation();
+      e.preventDefault();
+      suppressTapUntil = 0;
+    }
+  }, true);
+  window.addEventListener('blur', function () { if (blockDrag) cleanupBlockDrag(true); });
+  window.addEventListener('resize', function () { if (appState) renderView(); });
+
+  /* =========================================================
+     시작
+     ========================================================= */
+  function initApp() {
+    buildGridOptions();
+    const loaded = loadLocalState();
+    if (loaded) {
+      appState = loaded;
+    } else {
+      appState = buildSampleState();
+      saveLocalState();
+    }
+    const board = document.getElementById('boardContainer');
+    if (board) board.addEventListener('pointerdown', onBoardPointerDown);
+    renderAll();
+
+    if (isCloudOn()) {
+      cloudState = 'loading';
+      updateBadge();
+      syncFromCloud(true);
+    }
+    setInterval(pollCloud, 30000);
+
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
+</script>
+</body>
+</html>

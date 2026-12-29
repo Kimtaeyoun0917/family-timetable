@@ -1,0 +1,7 @@
+build/
+local.properties
+*.apk
+*.idsig
+keystore/
+src/main/assets/www/*
+!src/main/assets/www/.gitkeep
